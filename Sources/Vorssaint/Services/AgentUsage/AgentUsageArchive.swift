@@ -24,7 +24,7 @@ enum AgentUsageArchive {
 
     private static let fileName = "agent-usage.bin"
     private static let magic: [UInt8] = Array("VAUA".utf8)
-    private static let format = 8
+    private static let format = 9
 
     /// The parser and the store change between versions; what one build
     /// read is not taken for what another would have.
@@ -143,6 +143,7 @@ enum AgentUsageArchive {
             body.bool(entry.billable.assumesStandardTier)
             body.bool(entry.billable.domestic)
             body.int(entry.billable.webSearches)
+            body.bool(entry.billable.unmeasured)
             body.count(entry.sources.count)
             for source in entry.sources { body.string(source) }
         }
@@ -220,7 +221,8 @@ enum AgentUsageArchive {
                                              isAggregate: try reader.bool(),
                                              longCacheWrite: try reader.amount(), serviceTier: try reader.serviceTier(),
                                              hasEventTimestamp: try reader.bool(), assumesStandardTier: try reader.bool(),
-                                             domestic: try reader.bool(), webSearches: try reader.amount())
+                                             domestic: try reader.bool(), webSearches: try reader.amount(),
+                                             unmeasured: try reader.bool())
                 var sources: [String] = []
                 for _ in 0..<(try reader.count()) { sources.append(try reader.string()) }
                 store.records.append(.init(key: key, record: record, billable: billable, sources: sources))
@@ -368,6 +370,8 @@ enum AgentUsageArchive {
             dictionary(value.copilotReportedRequests) { $0.int($1) }
             optional(value.copilotTurnID) { $0.string($1) }
             bool(value.copilotFinalResponse)
+            bool(value.antigravitySubagent)
+            if provider == .antigravity { string(value.parentSession) }
             if provider == .cursor {
                 int(value.cursorPromptCount)
                 optional(value.cursorPromptTimestamp) { $0.date($1) }
@@ -548,6 +552,8 @@ enum AgentUsageArchive {
             value.copilotReportedRequests = try dictionary { try $0.amount() }
             value.copilotTurnID = try optional { try $0.string() }
             value.copilotFinalResponse = try bool()
+            value.antigravitySubagent = try bool()
+            if provider == .antigravity { value.parentSession = try string() }
             if provider == .cursor {
                 value.cursorPromptCount = try amount()
                 // Each prompt consumed at least one JSON line before this offset.

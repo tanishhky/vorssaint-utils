@@ -13,6 +13,7 @@ enum HarnessReaderContractTests {
         openCodeGolden(suite)
         copilotGolden(suite)
         cursorGolden(suite)
+        antigravityGolden(suite)
     }
 
     private static func line(_ json: String) -> Data { Data(json.utf8) }
@@ -166,5 +167,55 @@ enum HarnessReaderContractTests {
         suite.expect(reader.parse(end, state: &state, now: now)
                         == [.turnEnded(now, completed: true, duration: nil)] && !state.turnOpen,
                      "a Cursor turn_ended finishes its turn")
+    }
+
+    private static func antigravityGolden(_ suite: TestSuite) {
+        let now = Date(timeIntervalSince1970: 1_790_088_000)
+        let stamp0 = "2026-09-22T00:00:00Z"
+        let stamp1 = "2026-09-22T00:00:10Z"
+        var state = AgentLogState()
+        AntigravityReader.adopt(
+            path: "/Users/me/.gemini/antigravity-cli/brain/11111111-1111-1111-1111-111111111111/.system_generated/logs/transcript.jsonl",
+            into: &state)
+        let reader = AgentProvider.antigravity.reader
+        suite.expect(state.session == "11111111-1111-1111-1111-111111111111",
+                     "an Antigravity transcript path names its session")
+
+        let prompt = line(#"{"step_index":0,"type":"USER_INPUT","created_at":"\#(stamp0)","status":"DONE","content":"<USER_SETTINGS_CHANGE>The user changed setting `Model Selection` from Default to Gemini 4 Carbon (High).</USER_SETTINGS_CHANGE>\n<user_information>\nActive Workspaces:\n- /Users/me/code/app\n</user_information>\n<USER_REQUEST>hi</USER_REQUEST>"}"#)
+        let began = reader.parse(prompt, state: &state, now: now)
+        let beganDate = AgentTimestamp.parse(stamp0)!
+        suite.expect(began == [.turnBegan(beganDate), .turnContext(model: "gemini-4-carbon", project: "app")]
+                        && state.turnOpen && state.model == "gemini-4-carbon" && state.project == "app",
+                     "an Antigravity user input extracts model selection and workspace metadata outside USER_REQUEST")
+
+        let measured = line(#"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"\#(stamp1)","status":"DONE","input_tokens":100,"output_tokens":50}"#)
+        let replyEntries = reader.parse(measured, state: &state, now: now)
+        let endDate = AgentTimestamp.parse(stamp1)!
+        suite.expect(!state.turnOpen && replyEntries.contains {
+            if case .usage(let key, let record, let billable) = $0 {
+                return key == "antigravity:11111111-1111-1111-1111-111111111111:1"
+                    && record.provider == .antigravity && record.requests == 1
+                    && record.tokens == AgentTokens(input: 100, output: 50)
+                    && !billable.unmeasured && record.cost != nil
+            }
+            return false
+        } && replyEntries.last == .turnEnded(endDate, completed: true, duration: nil),
+                     "a final Antigravity planner response records measured usage and finishes the turn")
+
+        let unmeasured = line(#"{"step_index":2,"type":"PLANNER_RESPONSE","created_at":"\#(stamp1)","status":"ERROR"}"#)
+        let failedEntries = reader.parse(unmeasured, state: &state, now: now)
+        suite.expect(failedEntries.contains {
+            if case .usage(_, let record, let billable) = $0 {
+                return billable.unmeasured && record.cost == nil && record.requests == 1
+            }
+            return false
+        }, "a legacy Antigravity planner response without token counts marks usage as unmeasured")
+
+        let checkpoint = line(#"{"step_index":3,"type":"CHECKPOINT","created_at":"\#(stamp1)","status":"DONE","input_tokens":20,"output_tokens":10}"#)
+        let checkpointEntries = reader.parse(checkpoint, state: &state, now: now)
+        suite.expect(checkpointEntries.count == 1 && {
+            if case .usage(_, let record, _) = checkpointEntries[0] { return record.requests == 0 }
+            return false
+        }(), "an Antigravity checkpoint records supplementary tokens without double-counting requests")
     }
 }

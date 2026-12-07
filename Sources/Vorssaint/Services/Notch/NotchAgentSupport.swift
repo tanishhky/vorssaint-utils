@@ -108,6 +108,7 @@ enum NotchAgentSupport {
         case .opencode: return DefaultsKey.notchAgentsOpenCode
         case .copilot: return DefaultsKey.notchAgentsCopilot
         case .cursor: return DefaultsKey.notchAgentsCursor
+        case .antigravity: return DefaultsKey.notchAgentsAntigravity
         }
     }
 
@@ -162,7 +163,13 @@ enum NotchAgentSupport {
         case .session: kind = .session
         case .weekly: kind = .weekly
         }
-        return limits?.windows.first { $0.kind == kind && $0.scope == nil }.map { AgentLimitSupport.current($0, at: now) }
+        guard let windows = limits?.windows.map({ AgentLimitSupport.current($0, at: now) }) else { return nil }
+        if let unscoped = windows.first(where: { $0.kind == kind && $0.scope == nil }) {
+            return unscoped
+        }
+        // Pool-scoped providers (Antigravity) still match the chosen session/weekly kind.
+        guard limits?.provider == .antigravity else { return nil }
+        return windows.filter { $0.kind == kind }.max { $0.usedPercent < $1.usedPercent }
     }
 
     /// The resting island's allowance across every account: the most spent
@@ -384,6 +391,7 @@ enum NotchAgentSupport {
         guard let limits else { return false }
         let age = now.timeIntervalSince(limits.observedAt)
         if account { return age >= accountStaleness }
+        if provider == .antigravity { return age >= AgentAntigravityServer.backgroundFreshness * 2 }
         return provider == .claude && age >= AgentClaudeAppUsage.freshness
     }
 

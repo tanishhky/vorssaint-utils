@@ -19,6 +19,7 @@ struct NotchAgentsView: View {
     @AppStorage(DefaultsKey.notchAgentsOpenCode) private var opencode = true
     @AppStorage(DefaultsKey.notchAgentsCopilot) private var copilot = true
     @AppStorage(DefaultsKey.notchAgentsCursor) private var cursor = true
+    @AppStorage(DefaultsKey.notchAgentsAntigravity) private var antigravity = true
 
     private var text: NotchAgentStrings { FeatureStrings.notchAgents(l10n.language) }
     private var chosenPeriod: AgentPeriod { AgentPeriod(rawValue: period) ?? .today }
@@ -33,7 +34,7 @@ struct NotchAgentsView: View {
     /// Only agents that left something on this Mac, or whose accounts were
     /// added, get cards.
     private var providers: [AgentProvider] {
-        _ = (claude, codex, opencode, copilot, cursor)
+        _ = (claude, codex, opencode, copilot, cursor, antigravity)
         return NotchAgentSupport.pageProviders(snapshot: usage.snapshot, hasCodexAccounts: !codexAccounts.isEmpty,
                                                hasClaudeAccount: !usage.claudeProfile.isDefault)
     }
@@ -119,7 +120,11 @@ struct NotchAgentsView: View {
                 NotchAgentLimitsCard(provider: provider, snapshot: snapshot, now: now,
                                      display: NotchAgentLimitDisplay(rawValue: display) ?? .remaining, text: text,
                                      account: account(tile, now: now),
-                                     accountName: provider == .claude ? claudeAccountName : nil)
+                                     accountName: provider == .claude ? claudeAccountName : nil,
+                                     checking: provider == .antigravity ? usage.antigravityChecking : false,
+                                     failure: provider == .antigravity ? usage.antigravityFailure.map(text.antigravity) : nil,
+                                     checkLabel: FeatureStrings.codexAccounts(l10n.language).check,
+                                     onRefresh: provider == .antigravity ? usage.checkAntigravityLimits : nil)
             }
         case .spend:
             NotchAgentSpendCard(snapshot: snapshot, providers: providers, period: shown, text: text)
@@ -258,11 +263,29 @@ private struct NotchAgentLimitsCard: View {
     let text: NotchAgentStrings
     var account: NotchAgentAccount? = nil
     var accountName: String? = nil
+    var checking = false
+    var failure: String? = nil
+    var checkLabel: String = ""
+    var onRefresh: (() -> Void)? = nil
+    @State private var selectedPool: String?
     @Environment(\.locale) private var locale
 
     private var limits: AgentLimits? {
         guard let account else { return snapshot.limits[provider] }
         return account.limits
+    }
+
+    private var pools: [String] {
+        var seen = Set<String>()
+        return (limits?.windows ?? []).compactMap { window in
+            guard let scope = window.scope, seen.insert(scope).inserted else { return nil }
+            return scope
+        }
+    }
+
+    private var activePool: String? {
+        if let selectedPool, pools.contains(selectedPool) { return selectedPool }
+        return pools.first
     }
 
     /// A reading from a while ago: still the latest known, shown quieter
@@ -274,8 +297,9 @@ private struct NotchAgentLimitsCard: View {
     /// Two rows fit: the session and whichever longer window binds first.
     private var windows: [AgentLimitWindow] {
         let all = (limits?.windows ?? []).map { AgentLimitSupport.current($0, at: now) }
-        let session = all.first { $0.kind == .session }
-        let longer = all.filter { $0.kind != .session }.max { $0.usedPercent < $1.usedPercent }
+        let scoped = provider == .antigravity ? (activePool.map { pool in all.filter { $0.scope == pool } } ?? all) : all
+        let session = scoped.first { $0.kind == .session }
+        let longer = scoped.filter { $0.kind != .session }.max { $0.usedPercent < $1.usedPercent }
         return [session, longer].compactMap { $0 }
     }
 
@@ -301,8 +325,21 @@ private struct NotchAgentLimitsCard: View {
                                 .accessibilityLabel(account.checkLabel)
                             }
                         } else {
+                            if provider == .antigravity, pools.count > 1 { poolPicker }
                             if let plan = snapshot.plans[provider] { NotchAgentChip(text: plan.name, tint: provider.tint) }
                             if !snapshot.working(provider).isEmpty { NotchAgentPulse(tint: provider.tint, size: 5) }
+                            if let onRefresh {
+                                if checking {
+                                    ProgressView().controlSize(.mini).scaleEffect(0.65).frame(width: 12, height: 12)
+                                } else {
+                                    Button(action: onRefresh) {
+                                        Image(systemName: "arrow.clockwise").font(.system(size: 10))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(checkLabel)
+                                    .accessibilityLabel(checkLabel)
+                                }
+                            }
                         }
                     }
                 }
@@ -325,14 +362,64 @@ private struct NotchAgentLimitsCard: View {
                             .lineLimit(1)
                     }
                 } else if windows.isEmpty {
-                    estimate
+                    if provider == .antigravity {
+                        Text(checking ? text.loading : (failure ?? text.waitingForLimits))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                        lastUsed
+                    } else {
+                        estimate
+                    }
                 } else {
                     meters(windows)
-                    if windows.count == 1 { caption }
+                    if let failure {
+                        Text(failure)
+                            .font(.system(size: 8.5))
+                            .foregroundStyle(Color.orange)
+                            .lineLimit(1)
+                    } else if windows.count == 1 {
+                        caption
+                    }
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var poolPicker: some View {
+        HStack(spacing: 2) {
+            ForEach(pools, id: \.self) { pool in
+                let selected = pool == activePool
+                Button {
+                    selectedPool = pool
+                } label: {
+                    poolTitle(pool)
+                        .font(.system(size: 8.5, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected ? .white : .secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(selected ? provider.tint.opacity(0.28) : Color.clear,
+                                    in: Capsule(style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help(pool)
+            }
+        }
+        .padding(1.5)
+        .background(.white.opacity(0.08), in: Capsule(style: .continuous))
+    }
+
+    @ViewBuilder private func poolTitle(_ pool: String) -> some View {
+        if pool == "Claude/GPT" {
+            ViewThatFits(in: .horizontal) {
+                Text(pool).fixedSize()
+                Text("C/GPT").fixedSize()
+            }
+        } else {
+            Text(pool).fixedSize()
+        }
     }
 
     private func meters(_ windows: [AgentLimitWindow]) -> some View {
@@ -377,7 +464,7 @@ private struct NotchAgentLimitsCard: View {
     private func label(_ window: AgentLimitWindow) -> String {
         switch window.kind {
         case .session: return text.session
-        case .weekly: return window.scope.map { "\(text.weekly) · \($0)" } ?? text.weekly
+        case .weekly: return (provider == .antigravity && pools.count > 1 ? nil : window.scope).map { "\(text.weekly) · \($0)" } ?? text.weekly
         case .other:
             guard let minutes = window.minutes else { return window.scope ?? text.readoutLimit }
             return AgentFormat.duration(TimeInterval(minutes) * 60, locale: locale, units: 1)
@@ -393,7 +480,10 @@ private struct NotchAgentLimitsCard: View {
     }
 
     private func help(_ window: AgentLimitWindow) -> String {
-        var parts = [label(window), text.usedShare(AgentFormat.percent(window.usedFraction)),
+        let title = (provider == .antigravity && pools.count > 1)
+            ? (window.scope.map { "\(label(window)) · \($0)" } ?? label(window))
+            : label(window)
+        var parts = [title, text.usedShare(AgentFormat.percent(window.usedFraction)),
                      text.left(AgentFormat.percent(window.remainingFraction))]
         if let resets = AgentLimitSupport.displayedReset(window, now: now) {
             parts.append(resets.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))

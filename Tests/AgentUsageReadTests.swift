@@ -134,6 +134,7 @@ enum AgentUsageReadTests {
         } catch {
             suite.expect(false, "the resumed-log fixture writes: \(error)")
         }
+        let isoTimestamp = ISO8601DateFormatter().string(from: now)
         let cases: [(AgentProvider, [String])] = [
             (.claude, [
                 #"{"type":"user","timestamp":\#(timestamp),"sessionId":"s","message":{"content":"work"}}"#,
@@ -158,13 +159,22 @@ enum AgentUsageReadTests {
                 #"{"id":"end","timestamp":\#(timestamp),"type":"assistant.turn_end","data":{"turnId":"0"}}"#,
                 #"{"id":"usage","timestamp":\#(timestamp),"type":"session.shutdown","data":{"modelMetrics":{"gpt-6-sol":{"requests":{"count":1},"tokenDetails":{"input":{"tokenCount":10},"cache_read":{"tokenCount":20},"cache_write":{"tokenCount":0},"output":{"tokenCount":5}},"usage":{"reasoningTokens":2}}}}}"#,
                 #"{"id":"final-checkpoint","timestamp":\#(timestamp),"type":"session.usage_checkpoint","data":{}}"#
+            ]),
+            (.antigravity, [
+                #"{"step_index":0,"type":"USER_INPUT","created_at":"\#(isoTimestamp)","status":"DONE","content":"<USER_SETTINGS_CHANGE>The user changed setting `Model Selection` from Default to Gemini 4 Carbon (High).</USER_SETTINGS_CHANGE>\n<user_information>\nActive Workspaces:\n- /tmp/example\n</user_information>\n<USER_REQUEST>work</USER_REQUEST>"}"#,
+                #"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"\#(isoTimestamp)","status":"RUNNING","tool_calls":[{"name":"read_file"}],"input_tokens":10,"output_tokens":2}"#,
+                #"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"\#(isoTimestamp)","status":"DONE","input_tokens":10,"output_tokens":5}"#
             ])
         ]
         for (provider, lines) in cases {
             // A canonical filename, not a Codex side-thread filename.
-            let file = folder.appending(path: "\(provider.rawValue).jsonl")
-            do { try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file) }
-            catch { suite.expect(false, "the streaming fixture writes its log: \(error)"); continue }
+            let file = provider == .antigravity
+                ? folder.appending(path: "ag-stream-session/.system_generated/logs/transcript.jsonl")
+                : folder.appending(path: "\(provider.rawValue).jsonl")
+            do {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file)
+            } catch { suite.expect(false, "the streaming fixture writes its log: \(error)"); continue }
 
             let cursor = AgentLogCursor(path: file.path, provider: provider)
             var entries: [AgentLogEntry] = []
@@ -175,6 +185,7 @@ enum AgentUsageReadTests {
                 case .opencode: entries += AgentLogParser.parseOpenCode(line, state: &cursor.state, now: now)
                 case .copilot: entries += AgentLogParser.parseCopilot(line, state: &cursor.state, now: now)
                 case .cursor: entries += AgentLogParser.parseCursor(line, state: &cursor.state, now: now)
+                case .antigravity: entries += AgentLogParser.parseAntigravity(line, state: &cursor.state, now: now)
                 }
             }
             if provider == .copilot {
@@ -476,7 +487,9 @@ enum AgentUsageReadTests {
                 suite.expect(false, "the startup fixture has a root for \(provider)")
                 return
             }
-            let file = root.url.appending(path: "session/events.jsonl")
+            let file = root.url.appending(path: provider == .antigravity
+                ? "session/.system_generated/logs/transcript.jsonl"
+                : "session/events.jsonl")
             do {
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file)

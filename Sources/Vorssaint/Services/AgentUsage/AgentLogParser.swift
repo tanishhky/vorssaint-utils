@@ -93,6 +93,8 @@ struct AgentLogState: Equatable {
     /// Claude's shell commands still waiting for their result, by tool call.
     /// They run on the Mac, so the turn goes on without the network.
     var runningCommands: Set<String> = []
+    /// Antigravity subagent transcripts report tokens into their parent session.
+    var antigravitySubagent = false
 
     mutating func setUnmeteredResponse(_ response: CursorUnmeteredResponse?, id: String) {
         let previous = cursorUnmeteredResponses[id]
@@ -249,6 +251,13 @@ enum AgentLogParser {
     /// and the project folder name are taken; prompts and replies are not.
     static func parseCursor(_ line: Data, state: inout AgentLogState, now: Date) -> [AgentLogEntry] {
         CursorReader().parse(line, state: &state, now: now)
+    }
+
+    // MARK: Antigravity
+
+    /// Antigravity session logs under `~/.gemini/antigravity*/brain`.
+    static func parseAntigravity(_ line: Data, state: inout AgentLogState, now: Date) -> [AgentLogEntry] {
+        AntigravityReader().parse(line, state: &state, now: now)
     }
 
     /// The workspace folder Cursor encodes in

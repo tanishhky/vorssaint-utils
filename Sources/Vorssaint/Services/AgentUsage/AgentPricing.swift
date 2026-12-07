@@ -56,6 +56,8 @@ struct AgentBillable: Equatable {
     /// Inference pinned to the United States.
     var domestic = false
     var webSearches = 0
+    /// Historical replies recorded before usage counters leave cost unavailable.
+    var unmeasured = false
 }
 
 /// Every price the island knows, kept out of the code: a copy ships with the
@@ -130,6 +132,16 @@ struct AgentPriceList: Equatable {
             guard regular.count + count <= maximumModels else { return downloaded }
             downloaded.codex = regular + tiered
             downloaded.tieredModelCount = count
+        }
+        // Carry bundled Gemini rates onto remote Claude/Codex lists that do not list them yet.
+        if !downloaded.codex.contains(where: { $0.id.hasPrefix("gemini-") }) {
+            let gemini = shipped.codex.filter { $0.id.hasPrefix("gemini-") }
+            let ids = Set(downloaded.codex.map(\.id))
+            let missing = gemini.filter { !ids.contains($0.id) }
+            if !missing.isEmpty, downloaded.codex.count + missing.count <= maximumModels {
+                let split = downloaded.tieredModelCount.map { max(0, downloaded.codex.count - $0) } ?? downloaded.codex.count
+                downloaded.codex.insert(contentsOf: missing, at: split)
+            }
         }
         return downloaded
     }
@@ -259,7 +271,8 @@ enum AgentPricing {
 
     /// Words that make a variant a model of its own, with its own price.
     static let siblings = ["mini", "nano", "pro", "lite", "research", "search", "audio", "realtime",
-                           "transcribe", "tts", "cyber", "image", "law"]
+                           "transcribe", "tts", "cyber", "image", "law", "preview", "experimental"]
+    private static let siblingTokens: Set<String> = ["exp"]
 
     /// The longest matching family wins, so a point release the list names
     /// never inherits the price of the version it extends.
@@ -273,6 +286,8 @@ enum AgentPricing {
         // wrong one.
         let rest = id.dropFirst(match.id.count)
         if siblings.contains(where: { rest.contains($0) }) { return nil }
+        let tokens = rest.split { $0 == "-" || $0 == "_" || $0 == ":" }.map(String.init)
+        if tokens.contains(where: siblingTokens.contains) { return nil }
         return match.price
     }
 
@@ -289,6 +304,7 @@ enum AgentPricing {
     }
 
     static func cost(_ billable: AgentBillable, model: String, at date: Date? = nil) -> (cost: Double?, savings: Double) {
+        if billable.unmeasured { return (nil, 0) }
         // Activity-only records establish a date, not unpriced token usage.
         if billable.isAggregate && billable.tokens.total == 0 { return (0, 0) }
         let list = self.list
@@ -336,12 +352,19 @@ enum AgentPricing {
             // Snapshot dates and version suffixes add nothing to a name.
             parts.removeAll { $0.count >= 6 && $0.allSatisfy(\.isNumber) }
             parts.removeAll { $0.hasPrefix("v") && $0.dropFirst().first?.isNumber == true }
-            parts.removeAll { $0 == "latest" }
+            parts.removeAll { $0 == "latest" || $0 == "thinking" }
             let words = parts.filter { !$0.allSatisfy({ $0.isNumber || $0 == "." }) }
             let versions = parts.filter { $0.allSatisfy({ $0.isNumber || $0 == "." }) }
             let version = versions.joined(separator: ".")
             let name = [words.first?.capitalized ?? "", version] + words.dropFirst().map(\.capitalized)
             return name.filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        if id.hasPrefix("gemini-") || id.hasPrefix("orchestrator-") {
+            let family = id.split(separator: ":", maxSplits: 1).first.map(String.init) ?? id
+            var parts = family.split(separator: "-").map(String.init)
+            let effortSuffixes: Set<String> = ["minimal", "low", "medium", "high", "xhigh", "thinking"]
+            while let last = parts.last, effortSuffixes.contains(last) { parts.removeLast() }
+            return parts.map { $0.capitalized }.joined(separator: " ")
         }
         guard id.hasPrefix("gpt-") else { return id }
         var parts = id.dropFirst(4).split(separator: "-").map(String.init)
