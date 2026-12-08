@@ -135,7 +135,10 @@ struct CommandBarView: View {
         }
     }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         VStack(spacing: 0) {
             searchBar
             if let warning = service.uninstallWarning {
@@ -250,20 +253,20 @@ struct CommandBarView: View {
                let entry = service.entry(withID: entryID) {
                 Text(entry.title)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .lineLimit(1)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.14)))
+                    .background(Capsule().fill(Color.marvin.opacity(0.14)))
             }
             if case .argument(let entryID) = service.mode,
                let entry = service.entry(withID: entryID) {
                 Text(entry.title)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.14)))
+                    .background(Capsule().fill(Color.marvin.opacity(0.14)))
             }
             TextField(fieldPlaceholder, text: $service.query)
                 .textFieldStyle(.plain)
@@ -343,7 +346,7 @@ struct CommandBarView: View {
                                 .fill(index == service.actionIndex
                                       ? (action.isDestructive
                                          ? Color.red.opacity(0.12)
-                                         : Color.accentColor.opacity(0.14))
+                                         : Color.marvin.opacity(0.14))
                                       : .clear)
                         )
                         // The results list's selected-row outline, in the
@@ -353,7 +356,7 @@ struct CommandBarView: View {
                                 .strokeBorder(index == service.actionIndex
                                               ? (action.isDestructive
                                                  ? Color.red
-                                                 : Color.accentColor).opacity(0.45)
+                                                 : Color.marvin).opacity(0.45)
                                               : .clear,
                                               lineWidth: 1)
                         )
@@ -403,10 +406,10 @@ struct CommandBarView: View {
                     if let existing = service.rowShortcut(for: entry) {
                         Text(existing.displayString)
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.marvin)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.14)))
+                            .background(Capsule().fill(Color.marvin.opacity(0.14)))
                     }
                 }
                 .padding(.horizontal, 17)
@@ -636,11 +639,11 @@ struct CommandBarView: View {
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.04))
+                    .fill(isSelected ? Color.marvin.opacity(0.14) : Color.primary.opacity(0.04))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(isSelected ? 0.5 : 0), lineWidth: 1)
+                    .strokeBorder(Color.marvin.opacity(isSelected ? 0.5 : 0), lineWidth: 1)
             )
             // The numbers ⌘1…⌘9 and the combination the person gave this emoji
             // are taught on the list's rows, and the grid keeps both: a tile is
@@ -707,13 +710,13 @@ struct CommandBarView: View {
             // Tinted, never filled: white on a pale accent (yellow, orange in
             // light appearance) leaves the label invisible, and every other
             // selected surface in the panel is already accent at low opacity.
-            .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+            .foregroundStyle(isActive ? Color.marvin : Color.secondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(Capsule().fill(isActive
-                                       ? Color.accentColor.opacity(0.18)
+                                       ? Color.marvin.opacity(0.18)
                                        : Color.primary.opacity(0.06)))
-            .overlay(Capsule().strokeBorder(Color.accentColor.opacity(isActive ? 0.45 : 0),
+            .overlay(Capsule().strokeBorder(Color.marvin.opacity(isActive ? 0.45 : 0),
                                             lineWidth: 1))
         }
         .buttonStyle(.plain)
@@ -749,17 +752,17 @@ struct CommandBarView: View {
                     // Holding Command turns the list into nine numbered rows.
                     Text("⌘\(index + 1)")
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.marvin)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2.5)
                         .background(
                             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(Color.accentColor.opacity(0.12))
+                                .fill(Color.marvin.opacity(0.12))
                         )
                 } else if let value = entry.answerValue {
                     Text(value)
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.marvin)
                         .monospacedDigit()
                 } else if let shortcut = service.rowShortcut(for: entry)?.displayString
                             ?? entry.shortcut?.displayString ?? entry.menuShortcut {
@@ -786,14 +789,14 @@ struct CommandBarView: View {
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.14) : .clear)
+                    .fill(isSelected ? Color.marvin.opacity(0.14) : .clear)
             )
             // The fill alone drowns on the island's solid black, so the
             // selected row also carries the outline the active category
             // chip wears.
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(isSelected ? 0.45 : 0), lineWidth: 1)
+                    .strokeBorder(Color.marvin.opacity(isSelected ? 0.45 : 0), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -867,7 +870,7 @@ struct CommandBarView: View {
         for (index, character) in title.enumerated() {
             var piece = AttributedString(String(character))
             if offsets.contains(index) {
-                piece.foregroundColor = Color.accentColor
+                piece.foregroundColor = Color.marvin
                 piece.font = .system(size: 13, weight: .bold)
             } else {
                 piece.foregroundColor = .primary
@@ -915,7 +918,7 @@ struct CommandBarView: View {
             // plate behind it reads as a second frame; only glyphs get one.
             if entry.usesPlateIcon {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(entry.isActive ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06))
+                    .fill(entry.isActive ? Color.marvin.opacity(0.16) : Color.primary.opacity(0.06))
                     .frame(width: 30, height: 30)
                     .overlay(iconContent(entry))
             } else {
@@ -940,7 +943,7 @@ struct CommandBarView: View {
         case .symbol(let name):
             Image(systemName: name)
                 .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(entry.isActive ? Color.accentColor : Color.primary.opacity(0.85))
+                .foregroundStyle(entry.isActive ? Color.marvin : Color.primary.opacity(0.85))
         case .appIcon(let path):
             Image(nsImage: CommandBarIconCache.icon(forPath: path))
                 .resizable()
@@ -976,10 +979,10 @@ struct CommandBarView: View {
             } label: {
                 Text(text.noResultsAction)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+                    .background(Capsule().fill(Color.marvin.opacity(0.12)))
             }
             .buttonStyle(.plain)
         }

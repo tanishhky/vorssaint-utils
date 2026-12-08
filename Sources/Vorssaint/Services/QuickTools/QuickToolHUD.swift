@@ -74,7 +74,7 @@ enum QuickToolHUD {
             } else {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
             }
             Text(message)
                 .font(.system(size: 12, weight: .semibold))
@@ -346,7 +346,7 @@ private struct QuickToolCountdownView: View {
                 .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
             Circle()
                 .trim(from: 0.04, to: 0.04 + progress * 0.92)
-                .stroke(Color.accentColor,
+                .stroke(Color.marvin,
                         style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .padding(6)
@@ -392,7 +392,7 @@ private struct ScrollingCaptureHUDView: View {
                 } else {
                     Image(systemName: "rectangle.stack.fill")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.marvin)
                 }
             }
             .frame(width: 16, height: 16)

@@ -53,7 +53,10 @@ struct OnboardingView: View {
     }
     private var current: OnboardingStep { steps[min(max(0, index), steps.count - 1)] }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         VStack(spacing: 0) {
             // Scrollable so a step taller than the window (the menu bar
             // metrics list outgrew it, issue #176) can never push the
@@ -104,7 +107,7 @@ struct OnboardingView: View {
             HStack(spacing: 6) {
                 ForEach(steps.indices, id: \.self) { i in
                     Capsule()
-                        .fill(i == index ? Color.accentColor : Color.primary.opacity(0.15))
+                        .fill(i == index ? Color.marvin : Color.primary.opacity(0.15))
                         .frame(width: i == index ? 18 : 7, height: 7)
                         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: index)
                 }
@@ -146,22 +149,20 @@ private struct WelcomeStep: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Theme.spaceGradient
-                VStack(spacing: 10) {
-                    BrandMark(width: 130)
+            MarvinHero(height: 236) {
+                VStack(alignment: .leading, spacing: 10) {
+                    MarvinTile(size: 58)
                     Text(AppInfo.name)
-                        .font(.system(size: 26, weight: .bold))
+                        .font(.system(size: 46, weight: .heavy, design: .rounded))
+                        .tracking(-1)
                         .foregroundStyle(.white)
                     Text(l10n.s.obStepWelcomeBody)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.86))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 380, alignment: .leading)
                 }
-                .padding(.top, 12)
             }
-            .frame(height: 220)
 
             VStack(alignment: .leading, spacing: 16) {
                 Picker(l10n.s.obLanguageLabel, selection: $l10n.language) {
@@ -190,12 +191,12 @@ private struct WelcomeStep: View {
     private func featureRow(icon: String, title: String, text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Theme.spaceGradient)
-                    .frame(width: 30, height: 30)
+                Circle()
+                    .fill(Color.marvin.opacity(0.14))
+                    .frame(width: 32, height: 32)
                 Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color.marvin)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -309,7 +310,7 @@ private struct PurposeStep: View {
             HStack(spacing: 12) {
                 Image(systemName: preset.symbolName)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .frame(width: 26)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -324,7 +325,7 @@ private struct PurposeStep: View {
                 Spacer()
                 if selected {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.marvin)
                         .accessibilityHidden(true)
                 }
             }
@@ -332,11 +333,11 @@ private struct PurposeStep: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.05))
+                    .fill(selected ? Color.marvin.opacity(0.12) : Color.primary.opacity(0.05))
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(selected ? Color.accentColor.opacity(0.45) : .clear,
+                    .strokeBorder(selected ? Color.marvin.opacity(0.45) : .clear,
                                   lineWidth: 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -391,14 +392,14 @@ private struct PurposeStep: View {
                 Spacer(minLength: 8)
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary.opacity(0.45))
+                    .foregroundStyle(selected ? Color.marvin : Color.secondary.opacity(0.45))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.09) : Color.primary.opacity(0.035))
+                    .fill(selected ? Color.marvin.opacity(0.09) : Color.primary.opacity(0.035))
             )
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
@@ -530,19 +531,20 @@ private struct DoneStep: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Theme.spaceGradient
-                VStack(spacing: 14) {
-                    BrandMark(width: 150)
+            MarvinHero(height: 300) {
+                VStack(alignment: .leading, spacing: 12) {
+                    MarvinTile(size: 72)
                     Text(l10n.s.obStepDoneTitle)
-                        .font(.system(size: 26, weight: .bold))
+                        .font(.system(size: 34, weight: .heavy, design: .rounded))
+                        .tracking(-0.6)
                         .foregroundStyle(.white)
                     Text(l10n.s.obStepDoneBody)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.86))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 400, alignment: .leading)
                 }
             }
-            .frame(height: 300)
 
             VStack(spacing: 10) {
                 Image(systemName: "menubar.arrow.up.rectangle")
@@ -569,24 +571,74 @@ private struct StepHeader: View {
     let subtitle: String
 
     var body: some View {
-        VStack(spacing: 10) {
+        HStack(alignment: .center, spacing: 14) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                Circle()
                     .fill(Theme.spaceGradient)
-                    .frame(width: 56, height: 56)
+                    .frame(width: 48, height: 48)
                 Image(systemName: icon)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
             }
-            Text(title)
-                .font(.system(size: 19, weight: .bold))
-            Text(subtitle)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 48)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .tracking(-0.3)
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
-        .padding(.top, 30)
+        .padding(.horizontal, 28)
+        .padding(.top, 28)
+    }
+}
+
+// MARK: - Marvin hero
+
+/// The violet hero band at the top of the welcome and done steps: a lit violet
+/// field with two soft colour blooms, content set flush left like a title card.
+struct MarvinHero<Content: View>: View {
+    var height: CGFloat
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Theme.spaceGradient
+            Circle()
+                .fill(Color.marvinGlow.opacity(0.55))
+                .frame(width: 280, height: 280)
+                .blur(radius: 70)
+                .offset(x: 360, y: -150)
+            Circle()
+                .fill(Color.white.opacity(0.20))
+                .frame(width: 220, height: 220)
+                .blur(radius: 60)
+                .offset(x: -80, y: -90)
+            content
+                .padding(.horizontal, 30)
+                .padding(.bottom, 26)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+    }
+}
+
+/// The mark on a frosted tile, for use on Marvin's violet field.
+struct MarvinTile: View {
+    var size: CGFloat
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                .fill(.white.opacity(0.16))
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                .strokeBorder(.white.opacity(0.35), lineWidth: 1)
+            BrandMark(width: size * 0.92)
+        }
+        .frame(width: size, height: size)
     }
 }

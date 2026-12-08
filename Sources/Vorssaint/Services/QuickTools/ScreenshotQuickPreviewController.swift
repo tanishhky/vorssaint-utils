@@ -824,7 +824,7 @@ private struct ScreenshotQuickPreviewView: View {
         }
         .modifier(ScreenshotPreviewActionStyle(embedded: embedded))
         .controlSize(.small)
-        .tint(.accentColor)
+        .tint(.marvin)
         .screenshotSafeHelp(L10n.shared.s.qrResultTitle)
         .accessibilityLabel(L10n.shared.s.qrResultTitle)
     }

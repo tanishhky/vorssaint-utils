@@ -167,7 +167,7 @@ struct PowerSection: View {
             }
         case .adapter:
             if pwrAdapter, let power, power.externalConnected, let adapter = power.adapterWatts {
-                row(icon: "powerplug.fill", color: .accentColor,
+                row(icon: "powerplug.fill", color: .marvin,
                     label: l10n.s.powerAdapter, value: MetricFormat.watts(adapter),
                     caption: adapterCaption(power),
                     visible: $pwrAdapter, editing: editing)

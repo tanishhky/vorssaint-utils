@@ -29,10 +29,10 @@ for DEV in 1 0; do
         print original > "$install_test_dir/Applications/$name.app/content"
     done
     if (( DEV )); then
-        APP_NAME='Vorssaint (Developer)'
+        APP_NAME='Marvin (Developer)'
         EXECUTABLE=VorssaintDeveloper
     else
-        APP_NAME=Vorssaint
+        APP_NAME=Marvin
         EXECUTABLE=Vorssaint
     fi
     source "$install_test_dir/install.zsh"
@@ -43,6 +43,7 @@ for DEV in 1 0; do
         for name in Vorss 'Vorssaint Utils' Vorssaint; do
             [[ "$(cat "$install_test_dir/Applications/$name.app/content")" == original ]]
         done
+        [[ ! -e "$install_test_dir/Applications/Vorssaint (Developer).app" ]]
     else
         [[ "${stopped[*]}" == 'Vorssaint Vorss VorssaintUtils' ]]
         [[ ! -e "$install_test_dir/Applications/Vorss.app" ]]

@@ -135,7 +135,10 @@ struct SettingsView: View {
         router.request(item.destination, sidebarFeature: feature)
     }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         let searchResults: SearchResultsSnapshot = {
             guard hasSearchQuery else { return SearchResultsSnapshot(query: searchQuery, groups: []) }
             return SearchResultsSnapshot(
@@ -351,15 +354,33 @@ struct SettingsView: View {
         let items = directoryCache.items
         let selectedID = SettingsSidebarSupport.selection(for: router.destination, in: items,
                                                           preferredID: router.sidebarFeature.map { .feature($0) })
+        Section {
+            HStack(spacing: 10) {
+                BrandBadge(size: 30)
+                Text(AppInfo.name)
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .tracking(-0.3)
+            }
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .combine)
+        }
         ForEach(sections) { section in
             Section {
                 if !collapsedSectionIDs.contains(section.id) {
                     ForEach(section.items) { item in
                         HStack(spacing: 9) {
-                            Image(systemName: item.icon)
-                                .foregroundStyle(selectedID == item.id
-                                    ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
-                                .frame(width: 18)
+                            // Every page wears Marvin's violet tile; the
+                            // selected one turns white so it reads on any
+                            // selection highlight.
+                            let selected = selectedID == item.id
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.marvin.gradient))
+                                .frame(width: 22, height: 22)
+                                .overlay {
+                                    Image(systemName: item.icon)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(selected ? Color.marvin : Color.white)
+                                }
                             Text(item.title)
                         }
                         .tag(item.id)
@@ -693,7 +714,7 @@ struct UpdatesView: View {
         case .upToDate:
             label(l10n.s.updateUpToDate, system: "checkmark.circle.fill", tint: .green)
         case let .available(version):
-            label("\(l10n.s.updateAvailablePrefix) \(version)", system: "arrow.down.circle.fill", tint: .accentColor)
+            label("\(l10n.s.updateAvailablePrefix) \(version)", system: "arrow.down.circle.fill", tint: .marvin)
         case let .downloading(progress):
             if let progress {
                 label("\(l10n.s.updateDownloading) \(Int(progress * 100))%",
@@ -749,10 +770,11 @@ struct AboutSettings: View {
 
     private var aboutContent: some View {
         VStack(spacing: 14) {
-            BrandBadge(size: 76)
+            BrandBadge(size: 84)
             VStack(spacing: 3) {
                 Text(AppInfo.name)
-                    .font(.title2.bold())
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .tracking(-0.5)
                 HStack(spacing: 6) {
                     Text("\(l10n.s.versionPrefix) \(AppInfo.version)")
                         .font(.caption)
@@ -788,9 +810,12 @@ struct AboutSettings: View {
                 }
                 Link(l10n.s.viewOnGitHub, destination: AppInfo.repositoryURL)
             }
-            Text(AppInfo.copyright)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+            VStack(spacing: 2) {
+                Link(AppInfo.upstreamCredit, destination: AppInfo.upstreamRepositoryURL)
+                Text(AppInfo.copyright)
+            }
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
@@ -844,7 +869,7 @@ struct ReleaseNotesSettings: View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.marvin)
                 .frame(width: 18, alignment: .center)
             Text(l10n.s.obWhatsNewFallback)
                 .font(.system(size: 12.5))
@@ -879,7 +904,7 @@ struct ReleaseNotesSettings: View {
             HStack(alignment: .top, spacing: 9) {
                 Image(systemName: iconName(for: sectionTitle))
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .frame(width: 18, alignment: .center)
                 Text(text)
                     .font(.system(size: 12.5))
@@ -1264,10 +1289,10 @@ private extension View {
             .contentShape(Rectangle())
             .padding(.vertical, 4)
             .padding(.horizontal, 6)
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .foregroundStyle(isSelected ? Color.marvin : Color.primary)
             .background {
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? Color.accentColor.opacity(0.18) : .clear)
+                    .fill(isSelected ? Color.marvin.opacity(0.18) : .clear)
             }
     }
 }

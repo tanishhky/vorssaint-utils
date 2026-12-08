@@ -1,100 +1,92 @@
 {
-  "fill-specializations" : [
+  "fill-specializations": [
     {
-      "value" : "system-light"
+      "value": {
+        "automatic-gradient": "srgb:0.43137,0.30196,0.96078,1.00000"
+      }
     },
     {
-      "appearance" : "dark",
-      "value" : "automatic"
+      "appearance": "dark",
+      "value": "automatic"
     }
   ],
-  "groups" : [
+  "groups": [
     {
-      "blur-material" : 0.5,
-      "hidden" : false,
-      "layers" : [
+      "blur-material": 0.5,
+      "hidden": false,
+      "layers": [
         {
-          "fill-specializations" : [
-            {
-              "appearance" : "dark",
-              "value" : "system-light"
-            },
-            {
-              "appearance" : "tinted",
-              "value" : "system-light"
-            }
-          ],
-          "hidden" : false,
-          "image-name" : "vorssaint-brandmark.svg",
-          "name" : "BrandMark-D7-SVG",
-          "position" : {
-            "scale" : 1.25,
-            "translation-in-points" : [
-              2.2516667286254233e-05,
-              3.9609225268577575e-06
+          "hidden": false,
+          "image-name": "marvin-mark.svg",
+          "name": "MarvinMark",
+          "position": {
+            "scale": 1.0,
+            "translation-in-points": [
+              0,
+              0
             ]
           }
         }
       ],
-      "name" : "Assets",
-      "refractivity-specializations" : [
+      "name": "Assets",
+      "refractivity-specializations": [
         {
-          "appearance" : "tinted",
-          "value" : {
-            "depth" : 0,
-            "enabled" : false,
-            "strength" : 0.5
+          "appearance": "tinted",
+          "value": {
+            "depth": 0,
+            "enabled": false,
+            "strength": 0.5
           }
         }
       ],
-      "shadow-specializations" : [
+      "shadow-specializations": [
         {
-          "value" : {
-            "kind" : "neutral",
-            "opacity" : 1.5
+          "value": {
+            "kind": "neutral",
+            "opacity": 1.5
           }
         },
         {
-          "appearance" : "dark",
-          "value" : {
-            "kind" : "neutral",
-            "opacity" : 2
+          "appearance": "dark",
+          "value": {
+            "kind": "neutral",
+            "opacity": 2
           }
         },
         {
-          "appearance" : "tinted",
-          "value" : {
-            "kind" : "neutral",
-            "opacity" : 1.5
+          "appearance": "tinted",
+          "value": {
+            "kind": "neutral",
+            "opacity": 1.5
           }
         }
       ],
-      "translucency-specializations" : [
+      "translucency-specializations": [
         {
-          "value" : {
-            "enabled" : false,
-            "value" : 0.3
+          "value": {
+            "enabled": false,
+            "value": 0.3
           }
         },
         {
-          "appearance" : "dark",
-          "value" : {
-            "enabled" : true,
-            "value" : 0.3
+          "appearance": "dark",
+          "value": {
+            "enabled": true,
+            "value": 0.3
           }
         },
         {
-          "appearance" : "tinted",
-          "value" : {
-            "enabled" : true,
-            "value" : 0.3
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.3
           }
         }
       ]
     }
   ],
-  "supported-platforms" : {
-    "squares" : [
+  "supported-platforms": {
+    "squares": [
       "macOS"
     ]
   }

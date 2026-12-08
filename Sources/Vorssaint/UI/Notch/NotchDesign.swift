@@ -92,6 +92,9 @@ enum NotchDesign {
     /// Apple's dark-appearance system colors, so the island reads as part of
     /// macOS. Use them for state, never for decoration.
     enum Accent {
+        /// Marvin's violet and its warm partner, tuned for the island's black.
+        static let violet = Color(.sRGB, red: 0.55, green: 0.45, blue: 1.00, opacity: 1)
+        static let glow = Color(.sRGB, red: 1.00, green: 0.48, blue: 0.70, opacity: 1)
         static let blue = Color(.sRGB, red: 0.04, green: 0.52, blue: 1.00, opacity: 1)
         static let indigo = Color(.sRGB, red: 0.37, green: 0.36, blue: 0.90, opacity: 1)
         static let teal = Color(.sRGB, red: 0.25, green: 0.78, blue: 0.88, opacity: 1)

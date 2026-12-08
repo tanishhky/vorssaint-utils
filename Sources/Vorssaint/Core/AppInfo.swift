@@ -5,14 +5,16 @@ import Foundation
 
 /// Static identity of the app, shared by UI, notifications and tooling.
 enum AppInfo {
-    #if VORSSAINT_DEVELOPMENT
     static let name = "Marvin"
-    #else
-    static let name = "Vorssaint"
-    #endif
+    /// Marvin is a fork of Vorssaint (GPL-3.0). The upstream copyright stays.
     static let copyright = "© 2026 Vorssaint"
+    static let upstreamCredit = "Built on Vorssaint · GPL-3.0"
+    /// Marvin keeps Vorssaint's bundle ids, so the upstream updater would
+    /// install official Vorssaint releases over it. Marvin never does that.
+    static let skipsUpstreamUpdates = true
     static let websiteURL = URL(string: "https://vorssaint.com")!
-    static let repositoryURL = URL(string: "https://github.com/vorssaint/vorssaint-utils")!
+    static let repositoryURL = URL(string: "https://github.com/tanishhky/vorssaint-utils")!
+    static let upstreamRepositoryURL = URL(string: "https://github.com/vorssaint/vorssaint-utils")!
     static let coffeeURL = URL(string: "https://buymeacoffee.com/vorssaint")!
     static let discordURL = URL(string: "https://discord.gg/M6BwWH4BJp")!
     static let socialURL = URL(string: "https://x.com/vorssaint")!
@@ -23,7 +25,7 @@ enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
-    /// True for the local "Vorssaint (Developer)" build (bundle id ends in `.dev`).
+    /// True for the local "Marvin (Developer)" build (bundle id ends in `.dev`).
     /// It is never published and never auto-updates; all work is tested here first.
     static var isDeveloperBuild: Bool {
         (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")

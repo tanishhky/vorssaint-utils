@@ -194,7 +194,7 @@ struct RecorderGIFFrameRateControl: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .tint(Int(draftRate) == rate ? .accentColor : .secondary)
+                        .tint(Int(draftRate) == rate ? .marvin : .secondary)
                         .accessibilityAddTraits(Int(draftRate) == rate ? .isSelected : [])
                     }
                 }

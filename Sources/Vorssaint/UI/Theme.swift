@@ -3,17 +3,52 @@
 
 import SwiftUI
 
+/// Marvin's own accent: an electric violet in place of the system accent, so
+/// every highlight, toggle and selection reads as Marvin rather than macOS.
+extension NSColor {
+    static let marvin = NSColor(name: NSColor.Name("MarvinViolet")) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return dark
+            ? NSColor(srgbRed: 0.55, green: 0.45, blue: 1.00, alpha: 1)   // #8C73FF
+            : NSColor(srgbRed: 0.42, green: 0.28, blue: 0.96, alpha: 1)   // #6B47F5
+    }
+
+    /// Warm second accent for live, recording and "something is happening" states.
+    static let marvinGlow = NSColor(name: NSColor.Name("MarvinGlow")) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return dark
+            ? NSColor(srgbRed: 1.00, green: 0.48, blue: 0.70, alpha: 1)   // #FF7AB3
+            : NSColor(srgbRed: 0.90, green: 0.27, blue: 0.55, alpha: 1)   // #E6458C
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    /// Marvin's violet. Use it wherever SwiftUI would reach for `.marvin`.
+    static var marvin: Color { Color(nsColor: .marvin) }
+    static var marvinGlow: Color { Color(nsColor: .marvinGlow) }
+}
+
 /// Shared look & feel: brand colors, card styling and the brand mark.
 enum Theme {
-    /// Near-black background behind the brand mark. Neutral greys into black, no
-    /// colour cast, with just a hint of depth so the badge does not read as flat.
+    /// The badge and hero field: violet into a deep indigo, lit from the top.
     static let spaceGradient = LinearGradient(
-        colors: [Color(white: 0.10),
-                 Color(white: 0.04),
-                 Color.black],
+        colors: [Color(red: 0.60, green: 0.50, blue: 1.00),
+                 Color(red: 0.42, green: 0.28, blue: 0.96),
+                 Color(red: 0.22, green: 0.12, blue: 0.62)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+
+    /// A soft violet wash for hero areas (onboarding, What's New, About).
+    static func heroWash(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+            colors: scheme == .dark
+                ? [Color.marvin.opacity(0.32), Color.marvinGlow.opacity(0.10), .clear]
+                : [Color.marvin.opacity(0.18), Color.marvinGlow.opacity(0.06), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
 }
 
 enum PanelMetricColor {
@@ -223,11 +258,13 @@ func appDelegate() -> AppDelegate? {
     NSApp.delegate as? AppDelegate
 }
 
-/// The official mark (Resources/Brand/logo.png, trimmed at build time),
+/// The Marvin mark (Resources/Brand/logo.png, trimmed at build time),
 /// tintable for light or dark surfaces.
 struct BrandMark: View {
     var width: CGFloat
     var tint: Color = .white
+
+    static let footprint: CGFloat = 0.56
 
     private static let mark: NSImage? = {
         guard let url = Bundle.main.url(forResource: "BrandMark", withExtension: "png") else { return nil }
@@ -243,6 +280,9 @@ struct BrandMark: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .foregroundStyle(tint)
+                // The Marvin "m" is ~1.1:1 where the old mark was ~2:1, so
+                // draw it narrower to keep the height callers laid out for.
+                .frame(width: width * Self.footprint)
                 .frame(width: width)
         } else {
             Image(systemName: "circle.fill")
@@ -274,7 +314,7 @@ struct DiscordMark: View {
     }
 }
 
-/// Squircle badge with the mark on the space gradient — the app's face in the
+/// Squircle badge with the mark on Marvin's violet field — the app's face in the
 /// About tab and onboarding.
 struct BrandBadge: View {
     var size: CGFloat
@@ -283,7 +323,11 @@ struct BrandBadge: View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
                 .fill(Theme.spaceGradient)
-            BrandMark(width: size * 0.8)
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .clear],
+                                             startPoint: .top, endPoint: .center),
+                              lineWidth: max(0.5, size * 0.012))
+            BrandMark(width: size * 0.92)
         }
         .frame(width: size, height: size)
     }

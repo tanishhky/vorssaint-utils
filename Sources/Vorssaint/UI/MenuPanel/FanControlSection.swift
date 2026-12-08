@@ -237,7 +237,7 @@ struct FanControlCardContent: View {
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(Color.accentColor))
+                        .background(Capsule().fill(Color.marvin))
                 }
                 Text(statusText)
                     .font(.system(size: 10).monospacedDigit())

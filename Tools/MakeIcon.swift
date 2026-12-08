@@ -114,14 +114,13 @@ func renderAppIcon(px: Int) -> Data? {
 
 // MARK: - Menu bar glyph (template)
 
-// The mark is ~1.97:1, so fitting it into a fixed box made the width the
-// limiting side and left the height unused, rendering it far shorter than the
-// menu bar icons around it. Size from the height and let the width follow.
-let menuBarGlyphHeight: CGFloat = 12.5
-// Centered geometrically the mark reads high, since the thin ring tails carry
-// the bounding box below the planet body. Drop it onto the same visual floor
+// The Marvin "m" is ~1.12:1 and drawn in one heavy stroke, so it is sized
+// from the height a little under the old ring mark to keep its stroke close
+// to the weight of the SF Symbols beside it.
+let menuBarGlyphHeight: CGFloat = 11.5
+// A lowercase m sits on the x-height, so nudge it onto the same visual floor
 // as its neighbours.
-let menuBarGlyphDrop: CGFloat = 1
+let menuBarGlyphDrop: CGFloat = 0.5
 // Taller than the mark needs: the same canvas holds the compact Keep Awake
 // symbols. Keep in sync with BlackHoleGlyph.pointSize in
 // Sources/Vorssaint/App/StatusItemController.swift; `--selftest` enforces it.
@@ -135,7 +134,7 @@ func renderMenuBarIcon(scale: Int) -> Data? {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = ctx
     // Height-limited target spanning the full canvas width: drawMark keeps the
-    // aspect ratio and centers, landing the mark at 24.6×12.5 pt. Coordinates
+    // aspect ratio and centers, landing the mark at about 12.9×11.5 pt. Coordinates
     // are bottom-up, so dropping it lowers y.
     let ink = menuBarGlyphHeight * CGFloat(scale)
     let y = (CGFloat(height) - ink) / 2 - menuBarGlyphDrop * CGFloat(scale)

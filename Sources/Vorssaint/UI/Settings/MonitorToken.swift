@@ -35,11 +35,11 @@ struct MonitorToken: View {
         .font(.system(size: large ? 13 : 12, weight: large ? .medium : .regular))
         .imageScale(large ? .large : .medium)
         .frame(maxWidth: .infinity, minHeight: large ? 40 : 28)
-        .background(on ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.07),
+        .background(on ? Color.marvin.opacity(0.12) : Color.secondary.opacity(0.07),
                     in: RoundedRectangle(cornerRadius: large ? 10 : 8, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: large ? 10 : 8, style: .continuous)
-                .strokeBorder(selected ? Color.accentColor.opacity(0.7) : .clear, lineWidth: 1)
+                .strokeBorder(selected ? Color.marvin.opacity(0.7) : .clear, lineWidth: 1)
         }
         .popover(isPresented: $showsOptions, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
@@ -65,7 +65,7 @@ struct MonitorToken: View {
             HStack(spacing: 4) {
                 Button { included.toggle() } label: {
                     Image(systemName: included ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(on ? Color.accentColor : .secondary)
+                        .foregroundStyle(on ? Color.marvin : .secondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(title)
@@ -101,7 +101,7 @@ struct MonitorToken: View {
                         }
                         Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
                     }
-                    .foregroundStyle(on ? Color.accentColor : .secondary)
+                    .foregroundStyle(on ? Color.marvin : .secondary)
                     .padding(.horizontal, 8)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())

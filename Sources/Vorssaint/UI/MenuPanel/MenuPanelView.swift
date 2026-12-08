@@ -107,7 +107,10 @@ struct MenuPanelView: View {
         return max(360, ((anchored ?? NSScreen.withMenuBar)?.visibleFrame.height ?? 760) - 28)
     }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         Group {
             if let notchSize {
                 embeddedPanel(size: notchSize)
@@ -385,7 +388,7 @@ struct MenuPanelView: View {
                 }
                 .buttonStyle(.plain)
                 .focused($focusedSection, equals: id)
-                .foregroundStyle(isActive ? (notchSize != nil ? Color.white : Color.accentColor) : Color.secondary.opacity(0.86))
+                .foregroundStyle(isActive ? (notchSize != nil ? Color.white : Color.marvin) : Color.secondary.opacity(0.86))
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(isActive ? navigationActiveFill : Color.clear)
@@ -410,7 +413,7 @@ struct MenuPanelView: View {
 
     private var navigationActiveFill: Color {
         if notchSize != nil { return .black }
-        return colorScheme == .light ? Color.accentColor.opacity(0.13) : Color.accentColor.opacity(0.20)
+        return colorScheme == .light ? Color.marvin.opacity(0.13) : Color.marvin.opacity(0.20)
     }
 
     private func metricNavigationHeader(_ kind: MetricDetailKind) -> some View {
@@ -511,9 +514,15 @@ private struct MenuPanelHeader: View {
 
     var body: some View {
         ZStack {
-            BrandMark(width: 48, tint: markTint)
-                .frame(height: 28)
-                .accessibilityHidden(true)
+            HStack(spacing: 7) {
+                BrandBadge(size: 22)
+                Text(AppInfo.name)
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .tracking(-0.2)
+                    .foregroundStyle(markTint)
+            }
+            .frame(height: 28)
+            .accessibilityHidden(true)
 
             if AppInfo.isBeta {
                 HStack {
@@ -1307,7 +1316,7 @@ struct QuickControlsSection: View {
                 Spacer(minLength: 0)
                 Text("\(enabledCount)/\(categoryItems.count)")
                     .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(enabledCount > 0 ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(enabledCount > 0 ? Color.marvin : Color.secondary)
                     .monospacedDigit()
             }
             .contentShape(Rectangle())
@@ -2227,7 +2236,7 @@ struct UtilityActionButton: View {
 
     private var iconColor: Color {
         if isHiddenInEditor { return .secondary }
-        return needsAttention ? .orange : .accentColor
+        return needsAttention ? .orange : .marvin
     }
 
     private var captionColor: Color {
@@ -2351,7 +2360,7 @@ struct PanelToggleRow: View {
     private var iconColor: Color {
         if isHiddenInEditor { return .secondary }
         if needsAttention { return .orange }
-        return isOn ? .accentColor : .secondary
+        return isOn ? .marvin : .secondary
     }
 
     private var captionColor: Color {
@@ -2636,7 +2645,7 @@ struct UpdateBanner: View {
         switch updates.state {
         case let .available(version):
             let isBeta = UpdateServiceSupport.SemanticVersion(raw: version)?.isPrerelease ?? false
-            let tintColor: Color = isBeta ? .orange : .accentColor
+            let tintColor: Color = isBeta ? .orange : .marvin
 
             Button {
                 appDelegate()?.showUpdatePreview()
@@ -2962,9 +2971,9 @@ struct KeepAwakeCard: View {
     private func automationSystemBadge(_ icon: String) -> some View {
         Image(systemName: icon)
             .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(Color.marvin)
             .frame(width: 17, height: 17)
-            .background(Circle().fill(Color.accentColor.opacity(0.12)))
+            .background(Circle().fill(Color.marvin.opacity(0.12)))
     }
 
     private func compactOptionToggle(icon: String,
@@ -3256,7 +3265,7 @@ struct KeepAwakeChipStyle: ButtonStyle {
             .frame(minHeight: 22)
             .frame(maxWidth: .infinity)
             .background(Capsule().fill(isSelected
-                ? Color.accentColor.opacity(configuration.isPressed ? 0.8 : 1)
+                ? Color.marvin.opacity(configuration.isPressed ? 0.8 : 1)
                 : Color.primary.opacity(configuration.isPressed ? 0.16 : 0.07)))
             .contentShape(Capsule())
     }

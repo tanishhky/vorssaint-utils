@@ -15,12 +15,15 @@ struct UpdateHighlightsView: View {
         Bundle.main.url(forResource: "highlights-notch", withExtension: "gif", subdirectory: "Gifs")
     }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         let size = UpdateHighlightsLayout.size(in: availableSize)
         VStack(spacing: 16) {
             VStack(spacing: 4) {
                 Text(FeatureStrings.notch(l10n.language).title).font(.title2.weight(.semibold))
-                Text(AppInfo.isDeveloperBuild ? text.preview : "Vorssaint \(AppInfo.version)")
+                Text(AppInfo.isDeveloperBuild ? text.preview : "Marvin \(AppInfo.version)")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .frame(height: 42)

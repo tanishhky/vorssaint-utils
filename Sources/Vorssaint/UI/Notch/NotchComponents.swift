@@ -156,7 +156,7 @@ struct NotchIconButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: symbol)
                 .frame(width: 28, height: 28)
-                .background(.white.opacity(selected ? 0.12 : 0),
+                .background(selected ? NotchDesign.Accent.violet.opacity(0.34) : .clear,
                             in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
@@ -284,7 +284,7 @@ struct NotchPillButton: View {
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(height: 28)
-                .background(.white.opacity(prominent ? 0.14 : 0), in: Capsule())
+                .background(prominent ? NotchDesign.Accent.violet.opacity(0.55) : .clear, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 14))
@@ -653,25 +653,39 @@ struct NotchSurfaceBackground: View {
         .accessibilityHidden(true)
     }
 
-    /// A hairline of light along the open island's lower lip, brightest at
-    /// the bottom and gone by the shoulders, the way a polished black edge
-    /// catches a room light. It reads as depth rather than as a border, and
-    /// grows in only as the island opens: the resting strip stays pure black
-    /// so it still disappears into the camera housing.
+    /// Marvin's signature lip: as the island opens, a violet-to-rose hairline
+    /// runs along its lower edge over a soft violet bloom, fading out by the
+    /// shoulders. The resting strip stays pure black so it still disappears
+    /// into the camera housing.
     @ViewBuilder private var rimLight: some View {
         let strip = presentation.stripHeight > 0 ? presentation.stripHeight : 38
         let growth = min(1, max(0, (presentation.contourBottom - strip - 8) / 56))
         if growth > 0, !outlineEnabled, !presentation.contour.isEmpty {
             let shape = NotchBackdropShape(contour: presentation.contour)
-            LinearGradient(stops: [
-                .init(color: .white.opacity(0), location: 0),
-                .init(color: .white.opacity(0), location: 0.42),
-                .init(color: .white.opacity(contrast == .increased ? 0.32 : 0.15), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
+            let increased = contrast == .increased
+            ZStack {
+                Ellipse()
+                    .fill(NotchDesign.Accent.violet.opacity(increased ? 0.12 : 0.28))
+                    .padding(.horizontal, 36)
+                    .frame(height: 90)
+                    .blur(radius: 30)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .offset(y: 42)
+                LinearGradient(colors: [NotchDesign.Accent.violet,
+                                        NotchDesign.Accent.glow,
+                                        NotchDesign.Accent.violet],
+                               startPoint: .leading, endPoint: .trailing)
+                    // Only the inner half of the stroke, inside the island, shows.
+                    .mask(shape.stroke(lineWidth: 3))
+                    .opacity(increased ? 1 : 0.9)
+            }
             .frame(height: presentation.contourBottom)
+            .mask(LinearGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .clear, location: 0.42),
+                .init(color: .white, location: 1),
+            ], startPoint: .top, endPoint: .bottom))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            // Only the inner half of the stroke, inside the island, shows.
-            .mask(shape.stroke(lineWidth: 2))
             .mask(shape)
             .opacity(growth)
         }

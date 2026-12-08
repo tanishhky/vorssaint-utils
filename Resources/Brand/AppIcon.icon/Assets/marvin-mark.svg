@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Marvin mark: a lowercase m as two arches in one even, round-capped stroke. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="89" viewBox="0 11 100 89">
+  <path d="M 8.0 92.0 L 8.0 40.0 A 21.0 21.0 0 0 1 50.0 40.0 L 50.0 92.0 M 50.0 40.0 A 21.0 21.0 0 0 1 92.0 40.0 L 92.0 92.0" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

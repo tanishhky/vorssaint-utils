@@ -207,7 +207,7 @@ struct NotchHeadphonesView: View {
                 }
                 if headphones.hasAdaptiveVolume {
                     SonyFeaturePill(symbol: "speaker.wave.2.bubble.fill", title: text.adaptiveVolume,
-                                    active: headphones.adaptiveVolume, tint: Design.Accent.blue) {
+                                    active: headphones.adaptiveVolume, tint: Design.Accent.violet) {
                         headphones.setAdaptiveVolume(!headphones.adaptiveVolume)
                     }
                 }
@@ -298,7 +298,7 @@ struct NotchHeadphonesView: View {
                     SonyEQGraph(
                         values: bands,
                         labels: Array(labels.prefix(bands.count)),
-                        tint: Design.Accent.blue,
+                        tint: Design.Accent.violet,
                         onChange: { index, value in headphones.setEqualizerBand(index, value: value, final: false) },
                         onCommit: { index, value in headphones.setEqualizerBand(index, value: value, final: true) }
                     )
@@ -371,11 +371,11 @@ private struct SonyHeadphonesReading {
 }
 
 extension SonyAmbientMode {
-    /// The color a mode lights its tile with: indigo for silence, mint for
+    /// The color a mode lights its tile with: violet for silence, mint for
     /// letting the room in, and a plain raised fill for off.
     var accent: Color {
         switch self {
-        case .noiseCanceling: return NotchDesign.Accent.indigo
+        case .noiseCanceling: return NotchDesign.Accent.violet
         case .ambientSound: return NotchDesign.Accent.mint
         case .off: return Color.white.opacity(0.22)
         }
@@ -578,11 +578,11 @@ private struct SonyHeadphonesStatusView: View {
                     .foregroundStyle(NotchDesign.Ink.secondary)
                 if connecting {
                     if reduceMotion {
-                        Circle().stroke(NotchDesign.Accent.blue.opacity(0.7), lineWidth: 2.5)
+                        Circle().stroke(NotchDesign.Accent.violet.opacity(0.7), lineWidth: 2.5)
                     } else {
                         Circle()
                             .trim(from: 0, to: 0.28)
-                            .stroke(NotchDesign.Accent.blue, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .stroke(NotchDesign.Accent.violet, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                             .rotationEffect(.degrees(spin ? 360 : 0))
                             .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: spin)
                             .onAppear { spin = true }

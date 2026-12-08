@@ -41,7 +41,10 @@ struct WhatsNewDigestView: View {
 
     private var text: WhatsNewStrings { FeatureStrings.whatsNew(l10n.language) }
 
-    var body: some View {
+    var body: some View { marvinBody.tint(.marvin) }
+
+    /// The view's content; `body` paints it in Marvin's violet.
+    @ViewBuilder private var marvinBody: some View {
         let size = WhatsNewLayout.size(in: availableSize)
         NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
@@ -128,7 +131,7 @@ struct WhatsNewDigestView: View {
             Spacer(minLength: 4)
             if isUnread {
                 Circle()
-                    .fill(Color.accentColor)
+                    .fill(Color.marvin)
                     .frame(width: 7, height: 7)
                     .accessibilityHidden(true)
             }
@@ -275,7 +278,7 @@ private struct WhatsNewFeaturePage: View {
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             if change.kind == .new {
                 Image(systemName: "plus.circle.fill")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.marvin)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {

@@ -395,11 +395,11 @@ final class ShelfTileView: NSView, NSDraggingSource {
 
     private func syncChrome() {
         layer?.backgroundColor = isSelected
-            ? NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor
+            ? NSColor.marvin.withAlphaComponent(0.16).cgColor
             : nil
         if isSelected || isDropTargeted {
             layer?.borderWidth = 2
-            layer?.borderColor = NSColor.controlAccentColor.cgColor
+            layer?.borderColor = NSColor.marvin.cgColor
         } else {
             layer?.borderWidth = 0
             layer?.borderColor = nil
@@ -434,7 +434,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
             badge.textColor = .white
             badge.wantsLayer = true
             badge.layer?.cornerRadius = 7.5
-            badge.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
+            badge.layer?.backgroundColor = NSColor.marvin.cgColor
             addSubview(badge)
 
             let expand = NSButton(frame: NSRect(x: 4, y: 4, width: 17, height: 17))
@@ -463,7 +463,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
             let badgeY: CGFloat = item.isBatch ? 22 : 4
             let badge = NSImageView(frame: NSRect(x: 4, y: badgeY, width: 16, height: 16))
             badge.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)
-            badge.contentTintColor = .controlAccentColor
+            badge.contentTintColor = .marvin
             addSubview(badge)
         }
 
@@ -471,7 +471,7 @@ final class ShelfTileView: NSView, NSDraggingSource {
         if isPinned {
             let badge = NSImageView(frame: NSRect(x: 58, y: 4, width: 17, height: 17))
             badge.image = NSImage(systemSymbolName: "pin.circle.fill", accessibilityDescription: nil)
-            badge.contentTintColor = .controlAccentColor
+            badge.contentTintColor = .marvin
             pinBadge = badge
             addSubview(badge)
         }

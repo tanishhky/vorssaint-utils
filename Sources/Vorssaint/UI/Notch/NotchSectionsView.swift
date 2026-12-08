@@ -86,8 +86,10 @@ struct NotchSectionsView: View {
                 ForEach(0..<positions, id: \.self) { position in
                     Button { service.showSectionRow(position) } label: {
                         Circle()
-                            .fill(.white.opacity(position == current ? 0.9 : contrast == .increased ? 0.5 : 0.28))
-                            .frame(width: 6, height: 6)
+                            .fill(position == current
+                                  ? NotchDesign.Accent.violet
+                                  : .white.opacity(contrast == .increased ? 0.5 : 0.28))
+                            .frame(width: 6, height: position == current ? 14 : 6)
                             .frame(width: 12, height: 12)
                             .contentShape(Rectangle())
                     }
@@ -124,17 +126,21 @@ struct NotchSectionsView: View {
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity)
             .frame(height: NotchLayout.sectionTileHeight)
-            .background(.white.opacity(highlighted ? 0.12 : 0.045), in: shape)
-            .overlay {
-                shape.strokeBorder(.white.opacity(highlighted ? 0.55 : contrast == .increased ? 0.4 : 0.04), lineWidth: 1)
-            }
-            .overlay(alignment: .topTrailing) {
+            .background {
+                // The open page wears Marvin's violet; the rest stay smoked glass.
                 if current {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(7)
+                    shape.fill(LinearGradient(colors: [NotchDesign.Accent.violet.opacity(0.42),
+                                                       NotchDesign.Accent.violet.opacity(0.16)],
+                                              startPoint: .top, endPoint: .bottom))
+                } else {
+                    shape.fill(.white.opacity(highlighted ? 0.12 : 0.045))
                 }
+            }
+            .overlay {
+                shape.strokeBorder(current
+                                   ? NotchDesign.Accent.violet.opacity(highlighted ? 1 : 0.75)
+                                   : .white.opacity(highlighted ? 0.55 : contrast == .increased ? 0.4 : 0.04),
+                                   lineWidth: 1)
             }
             .contentShape(shape)
         }

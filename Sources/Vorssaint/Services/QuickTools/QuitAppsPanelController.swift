@@ -480,7 +480,7 @@ private struct QuitAppsRowView: View {
         .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isFocused ? Color.accentColor.opacity(0.14) : .clear)
+                .fill(isFocused ? Color.marvin.opacity(0.14) : .clear)
         )
         .onHover { if $0 { focus() } }
         .onTapGesture(perform: focus)

@@ -364,7 +364,7 @@ enum ClipboardFeatureTests {
         source.lookup = []
         source.candidates = ["com.apple.Safari"]
         suite.expect(sourceCheck(declared: "com.vorssaint.utils").bundleID == nil,
-                     "text Vorssaint copies itself, such as recognized text, is not credited to the app in front")
+                     "text Marvin copies itself, such as recognized text, is not credited to the app in front")
         source.candidates = ["com.apple.Safari"]
         suite.expect(sourceCheck(declared: "com.apple.Notes").bundleID == "com.apple.Notes",
                      "an app that names itself on the pasteboard is believed over the app in front")
@@ -622,7 +622,7 @@ enum ClipboardFeatureTests {
         let styledRuns = styled.runs.map { (String(styled[$0.range].characters), $0[HighlightColor.self], $0[HighlightFont.self]) }
         suite.expect(styledRuns.count == 2
                      && styledRuns[0].0 == "Reunião com " && styledRuns[0].1 == nil && styledRuns[0].2 == nil
-                     && styledRuns[1].0 == "João" && styledRuns[1].1 == Color.accentColor && styledRuns[1].2 != nil,
+                     && styledRuns[1].0 == "João" && styledRuns[1].1 == Color.marvin && styledRuns[1].2 != nil,
                      "a highlighted row styles only its matches and leaves the rest to its text's modifiers")
         let weightOnly = SearchHighlightText.highlighted("Reunião com João", tokens: ["joao"], fontSize: 12,
                                                          highlightColor: nil)

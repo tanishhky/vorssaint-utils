@@ -1,4 +1,22 @@
 <p align="center">
+  <img src="docs/assets/marvin/marvin-icon.png" width="128" alt="Marvin app icon">
+</p>
+
+<h1 align="center">Marvin</h1>
+
+<p align="center">
+  A personal fork of Vorssaint with its own name, mark and violet look.<br>
+  Built with <code>./build.sh --dev --install</code>; installs as <code>Marvin (Developer).app</code>.
+</p>
+
+> Marvin keeps Vorssaint's bundle identifiers and executable names so existing
+> settings and macOS permissions carry over, and it never installs Vorssaint's
+> own updates over itself. Everything below is the upstream Vorssaint README,
+> kept for reference and attribution (GPL-3.0).
+
+---
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
     <img src="docs/assets/readme/logo.svg" width="220" alt="Vorssaint logo">

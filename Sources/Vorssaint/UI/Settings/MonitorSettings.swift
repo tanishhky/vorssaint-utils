@@ -212,14 +212,14 @@ struct MonitorSettings: View {
             Text(title)
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
-                .foregroundStyle(selected ? Color.accentColor : .primary)
+                .foregroundStyle(selected ? Color.marvin : .primary)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
-                .background(selected ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.06),
+                .background(selected ? Color.marvin.opacity(0.12) : Color.secondary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(selected ? Color.accentColor.opacity(0.7) : .clear, lineWidth: 1)
+                        .strokeBorder(selected ? Color.marvin.opacity(0.7) : .clear, lineWidth: 1)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
@@ -277,15 +277,15 @@ private struct MenuBarStyleChoice: View {
                     .background(Color.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text(title)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(selected ? Color.accentColor : .primary)
+                    .foregroundStyle(selected ? Color.marvin : .primary)
             }
             .padding(8)
             .frame(maxWidth: .infinity)
-            .background(selected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.05),
+            .background(selected ? Color.marvin.opacity(0.10) : Color.secondary.opacity(0.05),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(selected ? Color.accentColor.opacity(0.55) : .clear, lineWidth: 1)
+                    .strokeBorder(selected ? Color.marvin.opacity(0.55) : .clear, lineWidth: 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }

@@ -520,7 +520,7 @@ struct RecorderEditorView: View {
             Button(strings.cancelButton) { model.cancelExport() }
                 .buttonStyle(.borderless)
                 .font(.system(size: 11))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.marvin)
                 .fixedSize()
         }
         .padding(.horizontal, 12)
@@ -879,7 +879,7 @@ private struct Filmstrip: View {
                     .offset(x: endX)
                     .allowsHitTesting(false)
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(0.9), lineWidth: 2)
+                    .strokeBorder(Color.marvin.opacity(0.9), lineWidth: 2)
                     .frame(width: endX - startX)
                     .offset(x: startX)
                     .allowsHitTesting(false)
@@ -916,7 +916,7 @@ private struct Filmstrip: View {
 
     private func handle(height: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(Color.accentColor)
+            .fill(Color.marvin)
             .frame(width: handleWidth, height: height)
             .overlay {
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)

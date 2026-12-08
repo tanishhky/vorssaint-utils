@@ -14,7 +14,7 @@ struct NotchNoticeView: View {
 
     private var wings: NotchNoticeWings { notice.wings(in: geometry) }
     static func headphonesTint(for symbol: String) -> Color {
-        if symbol == SonyAmbientMode.noiseCanceling.symbol { return NotchDesign.Accent.indigo }
+        if symbol == SonyAmbientMode.noiseCanceling.symbol { return NotchDesign.Accent.violet }
         if symbol == SonyAmbientMode.ambientSound.symbol { return NotchDesign.Accent.mint }
         if symbol.hasPrefix("battery") { return NotchDesign.Accent.red }
         if symbol.hasPrefix("person.wave.2") { return NotchDesign.Accent.teal }

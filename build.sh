@@ -26,7 +26,7 @@ trap cleanup EXIT
 # into the build sweeps like any other ending.
 trap 'exit 1' INT TERM HUP
 
-# Flags: --dev builds the local-only "Vorssaint (Developer)" variant (its own
+# Flags: --dev builds the local-only "Marvin (Developer)" variant (its own
 # bundle id, so it coexists with the official app); --install puts it in /Applications.
 DEV=0
 INSTALL=0
@@ -43,14 +43,16 @@ for arg in "$@"; do
 done
 
 if (( DEV )); then
-    APP_NAME="Vorssaint (Developer)"
+    # Marvin keeps Vorssaint's bundle ids and executable names so existing
+    # settings, permissions and login items carry straight over.
+    APP_NAME="Marvin (Developer)"
     EXECUTABLE="VorssaintDeveloper"
     APP_BUNDLE_ID="com.vorssaint.utils.dev"
     BUILD_VARIANT_FLAGS=(-D VORSSAINT_DEVELOPMENT)
     APP_OPTIMIZATION_FLAGS=(-Onone)
     BUILD_CONFIGURATION="debug"
 else
-    APP_NAME="Vorssaint"
+    APP_NAME="Marvin"
     EXECUTABLE="Vorssaint"
     APP_BUNDLE_ID="com.vorssaint.utils"
     BUILD_VARIANT_FLAGS=()
@@ -1041,6 +1043,12 @@ if (( INSTALL )); then
                 echo "  (legacy $name.app removed)"
             fi
         done
+    fi
+    # This build used to install as "Vorssaint (Developer).app" with the same
+    # bundle id; drop that copy so only one Developer app answers to the id.
+    if (( DEV )) && [[ -d "/Applications/Vorssaint (Developer).app" ]]; then
+        rm -rf "/Applications/Vorssaint (Developer).app"
+        echo "  (previous Vorssaint (Developer).app removed)"
     fi
     INSTALL_DEST="/Applications/$APP_NAME.app"
     rm -rf "$INSTALL_DEST"
