@@ -35,7 +35,7 @@ struct NotchAgentCardChrome<Content: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .modifier(NotchControlSurface(cornerRadius: 18, interactive: false))
+            .notchCard(cornerRadius: NotchDesign.Radius.tile + 4)
     }
 }
 
@@ -55,13 +55,13 @@ struct NotchAgentCardHeader<Accessory: View>: View {
                     .frame(width: 17, height: 17)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(NotchDesign.Typeface.glyph(10, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 13)
             }
             Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(NotchDesign.Typeface.caption.weight(.semibold))
+                .foregroundStyle(NotchDesign.Ink.primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
             accessory
@@ -89,9 +89,9 @@ struct NotchAgentMeter: View {
         let fraction = value.isFinite ? min(1, max(0, value)) : 0
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous).fill(.white.opacity(0.13))
+                Capsule(style: .continuous).fill(NotchDesign.Ink.fillRaised)
                 Capsule(style: .continuous)
-                    .fill(tint.opacity(dimmed ? 0.45 : 0.92))
+                    .fill(tint.opacity(dimmed ? 0.45 : 0.92).gradient)
                     .frame(width: max(fraction > 0 ? height : 0, proxy.size.width * fraction))
                 if let pace, pace.isFinite, pace > 0.02, pace < 0.98 {
                     RoundedRectangle(cornerRadius: 0.75)

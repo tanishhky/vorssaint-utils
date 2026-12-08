@@ -130,12 +130,12 @@ enum NotchDesign {
 // MARK: - Shared pieces built on the tokens
 
 extension View {
-    /// A card on the island: a quiet raised fill with a hairline rim along its
-    /// upper edge only, the way light catches a lip of glass.
-    func notchCard(cornerRadius: CGFloat = NotchDesign.Radius.tile,
-                   fill: Color = NotchDesign.Ink.fill) -> some View {
+    /// A card on the island: the island's own card surface (Liquid Glass
+    /// where that is on) with a hairline rim along its upper edge only, the
+    /// way light catches a lip of glass. Every page's cards share it.
+    func notchCard(cornerRadius: CGFloat = NotchDesign.Radius.tile) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return background(fill, in: shape)
+        return modifier(NotchControlSurface(cornerRadius: cornerRadius, interactive: false))
             .overlay {
                 shape.strokeBorder(
                     LinearGradient(colors: [NotchDesign.Ink.rim, .clear], startPoint: .top, endPoint: .center),

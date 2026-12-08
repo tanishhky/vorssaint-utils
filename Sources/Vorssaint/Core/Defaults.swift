@@ -2283,7 +2283,7 @@ enum Defaults {
 
     /// Features this build turns on, once, for the same install.
     static let marvinProfileOn: [AppFeature] = [
-        .commandBar, .clipboardHistory, .uninstaller, .notchNotifications,
+        .commandBar, .clipboardHistory, .uninstaller, .notchNotifications, .notchAgents,
         .keepAwake, .windowLayout, .mediaTools, .audioPriority,
         .monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork, .monitorDisk, .monitorPower,
     ]
