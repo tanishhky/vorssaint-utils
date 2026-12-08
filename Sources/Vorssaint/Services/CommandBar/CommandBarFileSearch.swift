@@ -12,6 +12,10 @@ import Foundation
 /// the bar closes. No permission is asked for either, because what comes back
 /// is filtered down to what the person can already see in Finder.
 ///
+/// Two passes: word starts first, which Spotlight answers from its index in
+/// milliseconds, then a substring pass only when the first found little.
+/// The first answer is shown at once and the second refines it.
+///
 /// `MDQuery` rather than `NSMetadataQuery` for one reason: it can be told to
 /// stop at a thousand names. A broad word has hundreds of thousands of answers
 /// on a full disk, and the newer class has no way to say no to them.
@@ -23,7 +27,7 @@ final class CommandBarFileSearch {
     /// How long the field has to sit still before Spotlight is asked. Typing
     /// is faster than this, which is the point: a query per keystroke would
     /// ask for eight searches to answer one.
-    static let debounce: TimeInterval = 0.12
+    static let debounce: TimeInterval = 0.09
 
     /// Called on the main thread when results for some query become ready.
     var onResult: (() -> Void)?
@@ -38,6 +42,8 @@ final class CommandBarFileSearch {
     private let activeQueryLock = NSLock()
     private var cancellationGeneration = 0
     private var activeQuery: (generation: Int, query: MDQuery)?
+    /// Touched only on `searchQueue`; cleared with the session.
+    private var packageCache: [String: Bool] = [:]
 
     /// One opening of the bar owns its results. Clearing the session also
     /// stops a search started before it closed from publishing into the next.
@@ -46,12 +52,24 @@ final class CommandBarFileSearch {
         cancelPending()
         cache.removeAll()
         inFlight.removeAll()
+        searchQueue.async { [weak self] in self?.packageCache.removeAll() }
     }
 
     func cancelPending() {
         pendingWorkItem?.cancel()
         pendingWorkItem = nil
         currentQuery = nil
+        stopActiveQuery()
+    }
+
+    /// The bar is showing answers for `query`: anything waiting for another
+    /// query stops, while the substring pass still filling in this one's
+    /// answers keeps going and refreshes the list once more when it lands.
+    func settle(on query: String) {
+        pendingWorkItem?.cancel()
+        pendingWorkItem = nil
+        currentQuery = query
+        guard !inFlight.contains(query) else { return }
         stopActiveQuery()
     }
 
@@ -87,30 +105,71 @@ final class CommandBarFileSearch {
 
     private func execute(query: String, scopes: [String], patterns: [String],
                          cancellationGeneration runCancellationGeneration: Int) {
-        guard let expression = CommandBarFileSearchSupport.expression(for: query) else { return }
+        guard let expression = CommandBarFileSearchSupport.expression(for: query),
+              let prefixExpression = CommandBarFileSearchSupport.prefixExpression(for: query) else { return }
         pendingWorkItem = nil
         let runGeneration = generation
         inFlight.insert(query)
         searchQueue.async { [weak self] in
             guard let self else { return }
-            let found = self.search(expression: expression,
+            // First pass: word starts, answered from Spotlight's index at once.
+            let quick = self.search(expression: prefixExpression,
                                     scopes: scopes,
                                     cancellationGeneration: runCancellationGeneration)
-            let paths = CommandBarFileSearchSupport.offerable(
-                paths: found,
-                patterns: patterns,
-                isPackage: { Self.isPackage(atPath: $0) })
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.generation == runGeneration else { return }
-                self.inFlight.remove(query)
-                guard self.activeQueryLock.withLock({
-                    self.cancellationGeneration == runCancellationGeneration
-                }) else { return }
-                self.cache[query] = paths
-                guard CommandBarFileSearchSupport.shouldPublishResult(
-                    for: query, currentQuery: self.currentQuery) else { return }
-                self.onResult?()
+            let quickPaths = self.filtered(quick, patterns: patterns)
+            let sufficient = quickPaths.count >= CommandBarFileSearchSupport.prefixPassSufficient
+            self.publish(quickPaths, for: query, generation: runGeneration,
+                         cancellationGeneration: runCancellationGeneration, finished: sufficient)
+            guard !sufficient else { return }
+            guard self.isCurrent(runCancellationGeneration) else {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.generation == runGeneration else { return }
+                    self.inFlight.remove(query)
+                }
+                return
             }
+            // Second pass: anywhere in the name, for what word starts missed.
+            let thorough = self.search(expression: expression,
+                                       scopes: scopes,
+                                       cancellationGeneration: runCancellationGeneration)
+            let merged = CommandBarFileSearchSupport.merged(quickPaths, self.filtered(thorough, patterns: patterns))
+            self.publish(Array(merged.prefix(CommandBarFileSearchSupport.resultLimit)), for: query,
+                         generation: runGeneration, cancellationGeneration: runCancellationGeneration,
+                         finished: true)
+        }
+    }
+
+    private func isCurrent(_ runCancellationGeneration: Int) -> Bool {
+        activeQueryLock.withLock { cancellationGeneration == runCancellationGeneration }
+    }
+
+    /// Runs on the search queue. Package answers are kept for the whole
+    /// opening of the bar: the same folders come back on every keystroke.
+    private func filtered(_ found: [String], patterns: [String]) -> [String] {
+        CommandBarFileSearchSupport.offerable(
+            paths: found,
+            patterns: patterns,
+            isPackage: { [weak self] path in
+                if let known = self?.packageCache[path] { return known }
+                let value = Self.isPackage(atPath: path)
+                self?.packageCache[path] = value
+                return value
+            })
+    }
+
+    private func publish(_ paths: [String], for query: String, generation runGeneration: Int,
+                         cancellationGeneration runCancellationGeneration: Int, finished: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == runGeneration else { return }
+            if finished { self.inFlight.remove(query) }
+            guard self.isCurrent(runCancellationGeneration) else {
+                self.inFlight.remove(query)
+                return
+            }
+            self.cache[query] = paths
+            guard CommandBarFileSearchSupport.shouldPublishResult(
+                for: query, currentQuery: self.currentQuery) else { return }
+            self.onResult?()
         }
     }
 
@@ -147,13 +206,13 @@ final class CommandBarFileSearch {
             paths.append(path)
         }
         // A name a person recognizes first, then the path, so two Macs with
-        // the same files answer in the same order.
-        return paths.sorted {
-            let left = ($0 as NSString).lastPathComponent
-            let right = ($1 as NSString).lastPathComponent
-            let byName = left.localizedCaseInsensitiveCompare(right)
-            return byName == .orderedSame ? $0 < $1 : byName == .orderedAscending
-        }
+        // the same files answer in the same order. Names are compared once
+        // each, not once per comparison.
+        let keyed = paths.map { (name: ($0 as NSString).lastPathComponent, path: $0) }
+        return keyed.sorted {
+            let byName = $0.name.localizedCaseInsensitiveCompare($1.name)
+            return byName == .orderedSame ? $0.path < $1.path : byName == .orderedAscending
+        }.map(\.path)
     }
 
     /// Stops the synchronous Spotlight query itself, not merely its callback.

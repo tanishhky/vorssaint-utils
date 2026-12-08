@@ -395,6 +395,13 @@ enum NotchLayout {
     /// rounder one; the open island reaches the full radius and shoulder.
     static func surfaceRadius(height: CGFloat) -> CGFloat { min(28, height * 0.34) }
     static func shoulder(height: CGFloat) -> CGFloat { min(shoulder, height * 0.19) }
+    /// How far the open island's corners ease into continuous curvature
+    /// (0 is a plain arc, 0.6 Apple's own smoothing). A strip as tall as the
+    /// camera keeps plain arcs so it matches the housing it sits in.
+    static func cornerSmoothing(height: CGFloat) -> CGFloat {
+        let progress = min(1, max(0, (height - 44) / 48))
+        return 0.6 * progress * progress * (3 - 2 * progress)
+    }
     /// The optional outline's stroke. Only its inner half, inside the island, shows.
     static let outlineWidth: CGFloat = 2
 

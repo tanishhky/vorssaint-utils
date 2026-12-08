@@ -604,7 +604,7 @@ struct NotchClipboardView: View {
     /// the picture is narrower than it.
     private func thumbnail<Picture: View>(_ picture: Picture, compact: Bool) -> some View {
         picture
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .frame(maxWidth: compact ? 72 : .infinity, maxHeight: .infinity, alignment: compact ? .leading : .topLeading)
     }
 

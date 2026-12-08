@@ -247,10 +247,11 @@ struct NotchEmptyView<Actions: View>: View {
 
     private var glyph: some View {
         Image(systemName: symbol)
-            .font(.system(size: 26, weight: .light))
-            .foregroundStyle(.white.opacity(0.65))
+            .font(NotchDesign.Typeface.glyph(24, weight: .regular))
+            .foregroundStyle(NotchDesign.Ink.secondary)
             .frame(width: 56, height: 56)
-            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(NotchDesign.Ink.fill, in: Circle())
+            .overlay(Circle().strokeBorder(NotchDesign.Ink.rim, lineWidth: 0.75))
             .accessibilityHidden(true)
     }
 
@@ -597,6 +598,7 @@ struct NotchSurfaceBackground: View {
     }
 
     @AppStorage(DefaultsKey.notchRestingGlass) private var restingGlass = false
+    @AppStorage(DefaultsKey.notchOutlineEnabled) private var outlineEnabled = false
     @AppStorage(DefaultsKey.notchRestingGlassTint) private var restingTint = NotchRestingGlass.defaultTint
     @AppStorage(DefaultsKey.notchRestingGlassFrost) private var restingFrost = NotchRestingGlass.defaultFrost
 
@@ -644,10 +646,35 @@ struct NotchSurfaceBackground: View {
             if showsTranslucent, presentation.restingBlack < 1 {
                 translucentOrBlack
             }
+            rimLight
         }
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// A hairline of light along the open island's lower lip, brightest at
+    /// the bottom and gone by the shoulders, the way a polished black edge
+    /// catches a room light. It reads as depth rather than as a border, and
+    /// grows in only as the island opens: the resting strip stays pure black
+    /// so it still disappears into the camera housing.
+    @ViewBuilder private var rimLight: some View {
+        let strip = presentation.stripHeight > 0 ? presentation.stripHeight : 38
+        let growth = min(1, max(0, (presentation.contourBottom - strip - 8) / 56))
+        if growth > 0, !outlineEnabled, !presentation.contour.isEmpty {
+            let shape = NotchBackdropShape(contour: presentation.contour)
+            LinearGradient(stops: [
+                .init(color: .white.opacity(0), location: 0),
+                .init(color: .white.opacity(0), location: 0.42),
+                .init(color: .white.opacity(contrast == .increased ? 0.32 : 0.15), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .frame(height: presentation.contourBottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Only the inner half of the stroke, inside the island, shows.
+            .mask(shape.stroke(lineWidth: 2))
+            .mask(shape)
+            .opacity(growth)
+        }
     }
 
     /// The dimming over the glass, from the top of the island to its lip. Near

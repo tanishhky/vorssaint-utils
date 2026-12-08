@@ -998,6 +998,51 @@ enum CommandBarFeatureTests {
         suite.expect(CommandBarFileSearchSupport.escaped("re*port") == "re\\*port"
                 && CommandBarFileSearchSupport.escaped("say \"hi\"") == "say \\\"hi\\\"",
                "a wildcard somebody typed is the character, not a wider search")
+        suite.expect(CommandBarFileSearchSupport.prefixExpression(for: "annual rep")
+                == "kMDItemFSName == \"annual*\"cdw && kMDItemFSName == \"rep*\"cdw",
+               "the fast pass asks Spotlight's word index for each word's start")
+        suite.expect(CommandBarFileSearchSupport.prefixExpression(for: "a") == nil,
+               "the fast pass keeps the shortest-query rule")
+        suite.expect(CommandBarFileSearchSupport.merged(["/a", "/b"], ["/b", "/c", "/a"]) == ["/a", "/b", "/c"],
+               "the substring pass only adds names the prefix pass missed")
+        suite.expect(CommandBarFileSearchSupport.mightBePackage("Pages.app")
+                && CommandBarFileSearchSupport.mightBePackage("Photos Library.photoslibrary")
+                && !CommandBarFileSearchSupport.mightBePackage("My Drive")
+                && !CommandBarFileSearchSupport.mightBePackage("Documents")
+                && !CommandBarFileSearchSupport.mightBePackage("v1. draft"),
+               "only a folder with an extension is checked on disk for being a package")
+        var packageQuestions: [String] = []
+        _ = CommandBarFileSearchSupport.isOfferable(
+            path: "/Users/x/Library/CloudStorage/GoogleDrive-x/My Drive/Thesis/draft.pdf",
+            isPackage: { packageQuestions.append($0); return false })
+        suite.expect(packageQuestions.isEmpty,
+               "a Google Drive path with plain folder names never asks the provider about packages")
+        suite.expect(!CommandBarFileSearchSupport.isOfferable(
+                path: "/Applications/Mail.app/Contents/Info.plist",
+                isPackage: { $0.hasSuffix(".app") }),
+               "the inside of a package still never comes back")
+        suite.expect(CommandBarFileSearchSupport.cloudStorageRoots(
+                homeDirectory: "/Users/x", children: ["OneDrive-Personal", ".DS_Store", "GoogleDrive-x@gmail.com"])
+                == ["/Users/x/Library/CloudStorage/GoogleDrive-x@gmail.com",
+                    "/Users/x/Library/CloudStorage/OneDrive-Personal"],
+               "cloud roots are the visible names inside CloudStorage")
+        suite.expect(CommandBarFileSearchSupport.resolvedScopes(
+                ["~"],
+                homeDirectory: "/Users/x",
+                homeChildren: ["Documents", "Library", ".ssh"],
+                cloudStorageRoots: ["/Users/x/Library/CloudStorage/GoogleDrive-x"],
+                isSearchableDirectory: { _ in true })
+                == ["/Users/x/Documents", "/Users/x/Library/CloudStorage/GoogleDrive-x"],
+               "searching home reaches Google Drive but not the rest of Library")
+        suite.expect(CommandBarFileSearchSupport.resolvedScopes(
+                ["~/Google Drive"],
+                homeDirectory: "/Users/x",
+                homeChildren: [],
+                resolvingLinks: { $0 == "/Users/x/Google Drive"
+                    ? "/Users/x/Library/CloudStorage/GoogleDrive-x/My Drive" : $0 },
+                isSearchableDirectory: { _ in true })
+                == ["/Users/x/Library/CloudStorage/GoogleDrive-x/My Drive"],
+               "a saved shortcut is searched at the folder it points to")
         let searchableDirectories: Set<String> = [
             "/Users/x/Notes", "/Users/x/Documents", "/tmp",
         ]

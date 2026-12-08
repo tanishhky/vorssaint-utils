@@ -273,7 +273,7 @@ struct NotchLockScreenPlayer: View {
                 .contentTransition(.symbolEffect(.replace))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: symbol)
                 .frame(width: 48, height: 44)
-                .contentShape(RoundedRectangle(cornerRadius: 14))
+                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 14))
         .disabled(!music.canPerform(command))

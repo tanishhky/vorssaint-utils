@@ -595,6 +595,29 @@ enum FeatureCatalogTests {
                 && (AppFeature.availabilityDefaults[AppFeature.notchMascot.availabilityKey] as? Bool) == false
                 && (AppFeature.availabilityDefaults[AppFeature.quitApps.availabilityKey] as? Bool) == false,
                "features added after the list was frozen wait on the Features page instead of installing themselves")
+        let marvinSuiteName = "com.vorssaint.tests.marvin-profile.\(UUID().uuidString)"
+        if let marvinDefaults = UserDefaults(suiteName: marvinSuiteName) {
+            Defaults.applyMarvinProfileOnce(in: marvinDefaults)
+            suite.expect(marvinDefaults.object(forKey: AppFeature.cleaner.availabilityKey) == nil
+                    && !marvinDefaults.bool(forKey: DefaultsKey.marvinProfileApplied),
+                   "the feature profile waits for onboarding to finish")
+            marvinDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
+            marvinDefaults.set(true, forKey: DefaultsKey.screenshotSharingEnabled)
+            Defaults.applyMarvinProfileOnce(in: marvinDefaults)
+            suite.expect(Defaults.marvinProfileOff.allSatisfy {
+                        marvinDefaults.object(forKey: $0.availabilityKey) as? Bool == false
+                    }
+                    && Defaults.marvinProfileOn.allSatisfy { marvinDefaults.bool(forKey: $0.availabilityKey) }
+                    && !marvinDefaults.bool(forKey: DefaultsKey.screenshotSharingEnabled)
+                    && !marvinDefaults.bool(forKey: DefaultsKey.recorderSharingEnabled)
+                    && marvinDefaults.bool(forKey: DefaultsKey.windowEdgeSnapEnabled),
+                   "an onboarded install gets the feature profile and no capture uploads")
+            marvinDefaults.set(true, forKey: AppFeature.cleaner.availabilityKey)
+            Defaults.applyMarvinProfileOnce(in: marvinDefaults)
+            suite.expect(marvinDefaults.bool(forKey: AppFeature.cleaner.availabilityKey),
+                   "a feature turned back on after the profile stays on")
+            marvinDefaults.removePersistentDomain(forName: marvinSuiteName)
+        }
         let linearScrollSuiteName = "com.vorssaint.tests.linear-scroll-availability.\(UUID().uuidString)"
         if let linearDefaults = UserDefaults(suiteName: linearScrollSuiteName) {
             Defaults.migrateLinearScrollAvailability(in: linearDefaults)

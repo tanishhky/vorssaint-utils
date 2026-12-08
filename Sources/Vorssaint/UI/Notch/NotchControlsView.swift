@@ -439,7 +439,7 @@ struct NotchActionTile: View {
             .frame(maxWidth: .infinity)
             .frame(height: NotchLayout.shortcutHeight)
             .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: active)
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 14))
         .accessibilityLabel(title)

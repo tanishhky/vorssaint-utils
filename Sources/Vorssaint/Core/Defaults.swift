@@ -940,6 +940,7 @@ enum DefaultsKey {
     static let notchHeadphonesFeatureAlerts = "notchHeadphonesFeatureAlerts"
     static let notchLyricsEnabled = "notchLyricsEnabled"
     static let notchLyricsOnline = "notchLyricsOnline"
+    static let marvinProfileApplied = "marvinProfileApplied_v1"
     static let notchBrowserCovers = "notchBrowserCovers"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
@@ -2167,6 +2168,7 @@ enum Defaults {
         recheckBrightnessDDCHDMIConverterPaths(in: defaults)
         hideScratchpadControlOnce(in: defaults)
         hideKeyboardLightControlOnce(in: defaults)
+        applyMarvinProfileOnce(in: defaults)
         // The "all apps" output choice now lasts one session; a saved one
         // would move apps that chose their own output after every launch.
         defaults.removeObject(forKey: DefaultsKey.mixerUniversalOutputDevice)
@@ -2272,6 +2274,38 @@ enum Defaults {
         guard !hidden.contains(NotchControlItem.scratchpad.rawValue) else { return }
         hidden.append(NotchControlItem.scratchpad.rawValue)
         defaults.set(hidden.joined(separator: ","), forKey: DefaultsKey.notchHiddenControls)
+    }
+
+    /// Features this build turns off, once, on an install that has finished
+    /// onboarding: each one sends data off the Mac or duplicates a tool used
+    /// elsewhere. Every one stays on the Features page to turn back on.
+    static let marvinProfileOff: [AppFeature] = [.cleaner, .homebrew, .textSnippets, .notchLyrics]
+
+    /// Features this build turns on, once, for the same install.
+    static let marvinProfileOn: [AppFeature] = [
+        .commandBar, .clipboardHistory, .uninstaller, .notchNotifications,
+        .keepAwake, .windowLayout, .mediaTools, .audioPriority,
+        .monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork, .monitorDisk, .monitorPower,
+    ]
+
+    /// Applies the feature choices above once. A clean install waits until
+    /// onboarding has picked its own set, so this never fights it, and a
+    /// later change on the Features page is never undone.
+    static func applyMarvinProfileOnce(in defaults: UserDefaults) {
+        guard !defaults.bool(forKey: DefaultsKey.marvinProfileApplied),
+              defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
+        defaults.set(true, forKey: DefaultsKey.marvinProfileApplied)
+        for feature in marvinProfileOff { defaults.set(false, forKey: feature.availabilityKey) }
+        for feature in marvinProfileOn { defaults.set(true, forKey: feature.availabilityKey) }
+        // Window snapping on, and nothing uploaded or looked up online unasked:
+        // no temporary share links for captures, no online lyrics lookups.
+        defaults.set(true, forKey: DefaultsKey.windowEdgeSnapEnabled)
+        defaults.set(false, forKey: DefaultsKey.screenshotSharingEnabled)
+        defaults.set(false, forKey: DefaultsKey.recorderSharingEnabled)
+        defaults.set(false, forKey: DefaultsKey.notchLyricsOnline)
+        if defaults.object(forKey: DefaultsKey.notchHeadphonesEnabled) == nil {
+            defaults.set(true, forKey: DefaultsKey.notchHeadphonesEnabled)
+        }
     }
 
     /// The keyboard light level joined the hidden controls the same way, and

@@ -528,7 +528,7 @@ struct NotchView: View {
             }
             .padding(.horizontal, 10)
             .frame(height: NotchLayout.navigationHeight)
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 12, lifts: false))
         .accessibilityLabel(text.switchSection)
@@ -685,7 +685,7 @@ struct NotchRestingStrip: View {
                             if let artwork = music.artwork {
                                 Image(nsImage: artwork).resizable().scaledToFill()
                                     .frame(width: min(22, geometry.stripHeight - 6), height: min(22, geometry.stripHeight - 6))
-                                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                             }
                         case .battery:
                             Image(systemName: batterySymbol).font(.system(size: 12))
@@ -773,31 +773,102 @@ struct NotchShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        guard attached else { return Path(roundedRect: rect, cornerRadius: radius) }
+        guard attached else { return Path(roundedRect: rect, cornerRadius: radius, style: .continuous) }
         if let floatingGap { return Path(NotchLayout.capsulePath(in: rect, gap: floatingGap)) }
         let shoulder = NotchLayout.shoulder(height: rect.height)
         let bottom = min(radius, rect.height / 2, (rect.width - shoulder * 2) / 2)
-        let tangent: CGFloat = 0.55228475
+        // Continuous curvature, as Apple draws its own hardware and the
+        // Dynamic Island: the curve leaves each straight edge gradually
+        // instead of switching from a line to a circle in one point, which is
+        // the faint kink a plain arc shows on a large dark shape. The closed
+        // strip keeps plain arcs so it still sits exactly in the camera
+        // housing; smoothing grows in as the island opens.
+        let smoothing = NotchLayout.cornerSmoothing(height: rect.height)
+        let w = rect.width, h = rect.height
+        // The shoulders must start exactly at the window's edges, so they keep
+        // their reach and tighten their arc a little to make room for the ease.
+        let shoulderRadius = shoulder / (1 + smoothing * 0.5)
+        let bottomExtent = max(0, min(bottom * (1 + smoothing), h - shoulder, (w - shoulder * 2) / 2))
         var path = Path()
         path.move(to: CGPoint(x: 0, y: 0))
-        path.addLine(to: CGPoint(x: rect.width, y: 0))
-        path.addCurve(to: CGPoint(x: rect.width - shoulder, y: shoulder),
-                      control1: CGPoint(x: rect.width - shoulder * tangent, y: 0),
-                      control2: CGPoint(x: rect.width - shoulder, y: shoulder * (1 - tangent)))
-        path.addLine(to: CGPoint(x: rect.width - shoulder, y: rect.height - bottom))
-        path.addCurve(to: CGPoint(x: rect.width - shoulder - bottom, y: rect.height),
-                      control1: CGPoint(x: rect.width - shoulder, y: rect.height - bottom * (1 - tangent)),
-                      control2: CGPoint(x: rect.width - shoulder - bottom * (1 - tangent), y: rect.height))
-        path.addLine(to: CGPoint(x: shoulder + bottom, y: rect.height))
-        path.addCurve(to: CGPoint(x: shoulder, y: rect.height - bottom),
-                      control1: CGPoint(x: shoulder + bottom * (1 - tangent), y: rect.height),
-                      control2: CGPoint(x: shoulder, y: rect.height - bottom * (1 - tangent)))
-        path.addLine(to: CGPoint(x: shoulder, y: shoulder))
-        path.addCurve(to: .zero,
-                      control1: CGPoint(x: shoulder, y: shoulder * (1 - tangent)),
-                      control2: CGPoint(x: shoulder * tangent, y: 0))
+        // The right shoulder, where the island pours out of the menu bar.
+        NotchSmoothCorner.add(to: &path, corner: CGPoint(x: w - shoulder, y: 0),
+                              incoming: CGVector(dx: -1, dy: 0), outgoing: CGVector(dx: 0, dy: 1),
+                              radius: shoulderRadius, extent: shoulder)
+        NotchSmoothCorner.add(to: &path, corner: CGPoint(x: w - shoulder, y: h),
+                              incoming: CGVector(dx: 0, dy: 1), outgoing: CGVector(dx: -1, dy: 0),
+                              radius: bottom, extent: bottomExtent)
+        NotchSmoothCorner.add(to: &path, corner: CGPoint(x: shoulder, y: h),
+                              incoming: CGVector(dx: -1, dy: 0), outgoing: CGVector(dx: 0, dy: -1),
+                              radius: bottom, extent: bottomExtent)
+        NotchSmoothCorner.add(to: &path, corner: CGPoint(x: shoulder, y: 0),
+                              incoming: CGVector(dx: 0, dy: -1), outgoing: CGVector(dx: -1, dy: 0),
+                              radius: shoulderRadius, extent: shoulder)
         path.closeSubpath()
         return path
+    }
+}
+
+/// One rounded corner between two straight edges, drawn with the figma-style
+/// "smooth corner": a short circular arc in the middle and a cubic easing in
+/// from each edge, so curvature rises from zero instead of jumping. With no
+/// room for smoothing (extent equal to radius) it is a plain circular corner.
+enum NotchSmoothCorner {
+    /// Adds a line to where the corner starts, then the corner itself.
+    /// `incoming` is the direction of travel along the edge into the corner,
+    /// `outgoing` the direction along the edge leaving it; both unit vectors
+    /// at right angles. `extent` is how far along each edge the corner reaches.
+    static func add(to path: inout Path, corner: CGPoint, incoming u: CGVector, outgoing v: CGVector,
+                    radius: CGFloat, extent: CGFloat) {
+        let p = max(0, extent)
+        guard p > 0.01, radius > 0.01 else {
+            path.addLine(to: corner)
+            return
+        }
+        let r = min(radius, p)
+        let smoothing = min(1, max(0, p / r - 1))
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            // x along the incoming edge from the corner's start, y along the outgoing one.
+            CGPoint(x: corner.x - u.dx * p + u.dx * x + v.dx * y,
+                    y: corner.y - u.dy * p + u.dy * x + v.dy * y)
+        }
+        path.addLine(to: point(0, 0))
+
+        let degrees = CGFloat.pi / 180
+        let arcMeasure = 90 * (1 - smoothing)
+        let arcSection = sin(arcMeasure / 2 * degrees) * r * CGFloat(2).squareRoot()
+        let alpha = (90 - arcMeasure) / 2
+        let p3ToP4 = r * tan(alpha / 2 * degrees)
+        let beta = 45 * smoothing
+        let c = p3ToP4 * cos(beta * degrees)
+        let d = c * tan(beta * degrees)
+        let b = max(0, (p - arcSection - c - d) / 3)
+        let a = 2 * b
+
+        // Ease in from the first edge.
+        let arcStart = point(a + b + c, d)
+        path.addCurve(to: arcStart, control1: point(a, 0), control2: point(a + b, 0))
+        // The circular middle, as one cubic: centre one radius in from both edges.
+        let arcEnd = point(p - d, p - (a + b + c))
+        let center = point(p - r, r)
+        let angle = arcMeasure * degrees
+        let k = 4 / 3 * tan(angle / 4) * r
+        func tangent(at q: CGPoint) -> CGVector {
+            let rx = q.x - center.x, ry = q.y - center.y
+            let length = max(0.0001, (rx * rx + ry * ry).squareRoot())
+            var t = CGVector(dx: -ry / length, dy: rx / length)
+            let chord = CGVector(dx: arcEnd.x - arcStart.x, dy: arcEnd.y - arcStart.y)
+            if t.dx * chord.dx + t.dy * chord.dy < 0 { t = CGVector(dx: -t.dx, dy: -t.dy) }
+            return t
+        }
+        if arcSection > 0.01 {
+            let t1 = tangent(at: arcStart), t2 = tangent(at: arcEnd)
+            path.addCurve(to: arcEnd,
+                          control1: CGPoint(x: arcStart.x + t1.dx * k, y: arcStart.y + t1.dy * k),
+                          control2: CGPoint(x: arcEnd.x - t2.dx * k, y: arcEnd.y - t2.dy * k))
+        }
+        // Ease out onto the second edge.
+        path.addCurve(to: point(p, p), control1: point(p, p - (a + b)), control2: point(p, p - a))
     }
 }
 
@@ -899,14 +970,14 @@ struct NotchActivityPicker: View {
                     .foregroundStyle(chosen ? Color.black : Color.white)
                     .background {
                         ZStack {
-                            RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.12))
+                            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.12))
                             if chosen {
-                                RoundedRectangle(cornerRadius: 8).fill(Color.white)
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white)
                                     .matchedGeometryEffect(id: "choice", in: choice)
                             }
                         }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(activity.title(language))

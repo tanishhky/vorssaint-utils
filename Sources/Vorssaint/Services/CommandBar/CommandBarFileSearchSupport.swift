@@ -47,6 +47,34 @@ enum CommandBarFileSearchSupport {
         return clauses.joined(separator: " && ")
     }
 
+    /// The fast first pass: every word has to start a word of the name
+    /// ("rep" finds "Annual Report.pdf"). Spotlight answers this from its
+    /// word index instead of scanning every name for a substring, which is
+    /// the difference between a few milliseconds and a second or more on a
+    /// full disk, and much more on a File Provider volume such as Google
+    /// Drive. The substring pass below only runs when this one finds little.
+    static func prefixExpression(for query: String) -> String? {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty,
+              query.trimmingCharacters(in: .whitespaces).count >= shortestQuery
+        else { return nil }
+        let clauses = words.map { "kMDItemFSName == \"\(escaped($0))*\"cdw" }
+        return clauses.joined(separator: " && ")
+    }
+
+    /// A prefix pass that found at least this many names is answer enough;
+    /// below it the slower substring pass fills in what word starts missed.
+    static let prefixPassSufficient = 24
+
+    /// The prefix pass's names first, in their order, then whatever the
+    /// substring pass adds, each path once.
+    static func merged(_ first: [String], _ second: [String]) -> [String] {
+        var seen = Set(first)
+        var result = first
+        for path in second where seen.insert(path).inserted { result.append(path) }
+        return result
+    }
+
     /// What a word has to look like inside that expression. The wildcards are
     /// escaped along with the quotes: a person typing an asterisk means the
     /// character, and leaving it live would quietly widen their search.
@@ -74,28 +102,48 @@ enum CommandBarFileSearchSupport {
     /// An empty list searches nothing. That is the feature being off, and it
     /// is deliberate: falling back to the home folder would turn a list the
     /// person cleared into the broadest search the bar can make.
+    ///
+    /// `~/Library` stays out, with one exception: the roots under
+    /// `~/Library/CloudStorage` (Google Drive, Dropbox, OneDrive and other
+    /// File Provider apps) are folders a person browses in Finder's sidebar,
+    /// so searching the home folder reaches them too.
+    ///
+    /// Spotlight does not follow a symbolic link given as a scope, so a saved
+    /// shortcut such as `~/Google Drive` is searched at the folder it points to.
     static func resolvedScopes(_ saved: [String],
                                homeDirectory: String,
                                homeChildren: [String],
+                               cloudStorageRoots: [String] = [],
+                               resolvingLinks: (String) -> String = { $0 },
                                isSearchableDirectory: (String) -> Bool) -> [String] {
         let home = standardized(homeDirectory)
         var seen = Set<String>()
         var scopes: [String] = []
+        func add(_ candidate: String) {
+            let target = standardized(resolvingLinks(candidate))
+            guard !target.isEmpty, isSearchableDirectory(target), seen.insert(target).inserted else { return }
+            scopes.append(target)
+        }
         for raw in saved {
             let path = standardized(expandingTilde(raw, home: home))
             guard !path.isEmpty else { continue }
             if path == home {
                 for child in homeChildren where child != "Library" && !child.hasPrefix(".") {
-                    let expanded = home + "/" + child
-                    if isSearchableDirectory(expanded), seen.insert(expanded).inserted {
-                        scopes.append(expanded)
-                    }
+                    add(home + "/" + child)
                 }
+                for root in cloudStorageRoots { add(root) }
                 continue
             }
-            if isSearchableDirectory(path), seen.insert(path).inserted { scopes.append(path) }
+            add(path)
         }
         return scopes
+    }
+
+    /// The File Provider roots a home-folder search adds, from the names
+    /// inside `~/Library/CloudStorage`.
+    static func cloudStorageRoots(homeDirectory: String, children: [String]) -> [String] {
+        let base = standardized(homeDirectory) + "/Library/CloudStorage"
+        return children.filter { !$0.hasPrefix(".") }.sorted().map { base + "/" + $0 }
     }
 
     /// A tilde stands for the home folder handed in, never for whoever the
@@ -126,9 +174,21 @@ enum CommandBarFileSearchSupport {
         for component in components.dropLast() {
             if component.hasPrefix(".") { return false }
             ancestor += "/" + component
-            if isPackage(ancestor) { return false }
+            // Only a folder with an extension is worth asking the disk about.
+            // Every package type in use (.app, .bundle, .photoslibrary, .key,
+            // .xcodeproj) has one, and on a File Provider volume each question
+            // is a round trip to the provider, so asking about "Documents" and
+            // "My Drive" for every result was most of a slow search.
+            if mightBePackage(component), isPackage(ancestor) { return false }
         }
         return true
+    }
+
+    /// Whether a folder's name has an extension, the mark every package type has.
+    static func mightBePackage(_ component: String) -> Bool {
+        guard let dot = component.lastIndex(of: "."), dot != component.startIndex else { return false }
+        let ext = component[component.index(after: dot)...]
+        return !ext.isEmpty && !ext.contains(" ")
     }
 
     /// Whether one of the names the person never wants to see stands in this

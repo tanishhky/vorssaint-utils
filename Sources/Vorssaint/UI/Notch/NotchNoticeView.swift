@@ -13,12 +13,23 @@ struct NotchNoticeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var wings: NotchNoticeWings { notice.wings(in: geometry) }
+    static func headphonesTint(for symbol: String) -> Color {
+        if symbol == SonyAmbientMode.noiseCanceling.symbol { return NotchDesign.Accent.indigo }
+        if symbol == SonyAmbientMode.ambientSound.symbol { return NotchDesign.Accent.mint }
+        if symbol.hasPrefix("battery") { return NotchDesign.Accent.red }
+        if symbol.hasPrefix("person.wave.2") { return NotchDesign.Accent.teal }
+        if symbol == "waveform.badge.plus" { return NotchDesign.Accent.orange }
+        return .white
+    }
+
     private var tint: Color {
         switch notice.event {
         // A warning reads as one in any agent's color; other AI notices wear it.
         case .agents: return notice.symbol.hasPrefix("exclamationmark") ? .orange : notice.agent?.tint ?? .white
         // The timer's notice keeps the orange its strip and page wear.
         case .timer: return .orange
+        // A headset notice wears the color its page gives the same thing.
+        case .headphones: return Self.headphonesTint(for: notice.symbol)
         default: return .white
         }
     }

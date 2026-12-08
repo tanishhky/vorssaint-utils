@@ -1324,10 +1324,15 @@ final class CommandBarService: ObservableObject {
         let home = NSHomeDirectory()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let children = (try? FileManager.default.contentsOfDirectory(atPath: home)) ?? []
+            let cloud = (try? FileManager.default.contentsOfDirectory(
+                atPath: home + "/Library/CloudStorage")) ?? []
             let scopes = CommandBarFileSearchSupport.resolvedScopes(
                 saved,
                 homeDirectory: home,
                 homeChildren: children,
+                cloudStorageRoots: CommandBarFileSearchSupport.cloudStorageRoots(homeDirectory: home,
+                                                                                  children: cloud),
+                resolvingLinks: { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path },
                 isSearchableDirectory: CommandBarFileSearch.isSearchableDirectory)
             DispatchQueue.main.async {
                 guard let self, self.fileScopeLoadGeneration == loadGeneration else { return }
@@ -2029,7 +2034,8 @@ final class CommandBarService: ObservableObject {
         var fileRows: [CommandBarEntry] = []
         if isEnabled(.files), !fileScopeCache.isEmpty {
             if let paths = fileSearch.cachedPaths(for: trimmed) {
-                fileSearch.cancelPending()
+                // The first pass's answer can still be refined by the second.
+                fileSearch.settle(on: trimmed)
                 fileRows = CommandBarCatalog.fileEntries(paths, bar: bar)
             } else {
                 fileSearch.schedule(query: trimmed,
