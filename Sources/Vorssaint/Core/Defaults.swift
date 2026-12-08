@@ -929,6 +929,15 @@ enum DefaultsKey {
     static let notchPomodoroTotalSessions = "notchPomodoroTotalSessions"
     static let notchCameraEnabled = "notchCameraEnabled"
     static let notchAccessoriesEnabled = "notchAccessoriesEnabled"
+    static let notchHeadphonesEnabled = "notchHeadphonesEnabled"
+    static let sonyHeadphonesAutoConnect = "sonyHeadphonesAutoConnect"
+    static let sonyHeadphonesAutoReconnect = "sonyHeadphonesAutoReconnect"
+    static let sonyHeadphonesLastAddress = "sonyHeadphonesLastAddress"
+    static let sonyHeadphonesLastName = "sonyHeadphonesLastName"
+    static let notchHeadphonesModeAlerts = "notchHeadphonesModeAlerts"
+    static let notchHeadphonesConnectionAlerts = "notchHeadphonesConnectionAlerts"
+    static let notchHeadphonesLowBatteryAlerts = "notchHeadphonesLowBatteryAlerts"
+    static let notchHeadphonesFeatureAlerts = "notchHeadphonesFeatureAlerts"
     static let notchLyricsEnabled = "notchLyricsEnabled"
     static let notchLyricsOnline = "notchLyricsOnline"
     static let notchBrowserCovers = "notchBrowserCovers"
@@ -1565,6 +1574,15 @@ enum Defaults {
         DefaultsKey.notchPomodoroTotalSessions: 4,
         DefaultsKey.notchCameraEnabled: true,
         DefaultsKey.notchAccessoriesEnabled: true,
+        DefaultsKey.notchHeadphonesEnabled: false,
+        DefaultsKey.sonyHeadphonesAutoConnect: true,
+        DefaultsKey.sonyHeadphonesAutoReconnect: true,
+        DefaultsKey.sonyHeadphonesLastAddress: "",
+        DefaultsKey.sonyHeadphonesLastName: "",
+        DefaultsKey.notchHeadphonesModeAlerts: true,
+        DefaultsKey.notchHeadphonesConnectionAlerts: true,
+        DefaultsKey.notchHeadphonesLowBatteryAlerts: true,
+        DefaultsKey.notchHeadphonesFeatureAlerts: true,
         DefaultsKey.notchCalendarEnabled: true,
         DefaultsKey.notchCalendarCountdown: false,
         DefaultsKey.notchCalendarCountdownLead: NotchCalendarSupport.defaultCountdownLeadMinutes,

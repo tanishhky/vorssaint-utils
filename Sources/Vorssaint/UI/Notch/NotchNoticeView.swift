@@ -148,7 +148,7 @@ struct NotchNoticeView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(textTint.opacity(0.8))
                 .lineLimit(1)
-                .truncationMode(notice.event == .accessory ? .middle : .tail)
+                .truncationMode(notice.event == .accessory || notice.event == .headphones ? .middle : .tail)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }

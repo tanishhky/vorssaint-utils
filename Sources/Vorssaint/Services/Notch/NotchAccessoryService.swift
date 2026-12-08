@@ -74,6 +74,9 @@ final class NotchAccessoryService: NSObject {
     private func handleConnection(_ event: NotchAccessoryConnectionEvent) {
         switch event {
         case let .connected(name, majorClass, minorClass):
+            if NotchHeadphonesSupport.isEnabled(), NotchHeadphonesSupport.looksLikeSonyHeadset(name) {
+                return
+            }
             let text = FeatureStrings.notchActivities(L10n.shared.language)
             // The status stays short beside its icon, so the name gets a
             // whole wing to itself before it has to be shortened.

@@ -228,6 +228,16 @@ CORE_AUDIO_TAP_FLAGS=(-I Sources/CoreAudioTapCompat)
 GIF_CODEC_FLAGS=(-I Sources/RecorderGIFCodec)
 GIF_CODEC_OBJECTS=(build/objects/recorder-gif-codec/RecorderGIFCodec.o
                    build/objects/recorder-gif-codec/cgif_raw.o)
+SONY_BRIDGE_FLAGS=(-I Sources/SonyHeadphonesBridge)
+SONY_BRIDGE_OBJECTS=(
+    build/objects/sony-headphones-bridge/BluetoothWrapper.o
+    build/objects/sony-headphones-bridge/ByteMagic.o
+    build/objects/sony-headphones-bridge/CommandSerializer.o
+    build/objects/sony-headphones-bridge/Headphones.o
+    build/objects/sony-headphones-bridge/ProtocolParsers.o
+    build/objects/sony-headphones-bridge/MacOSBluetoothConnector.o
+    build/objects/sony-headphones-bridge/HeadphonesBridge.o
+)
 if [[ "$SDK" == "$PINNED_SDK" ]]; then
     # Swift 6.4 can read the SDK 26 interfaces when given their compiler version.
     SDK_COMPAT_FLAGS=(-Xfrontend -interface-compiler-version -Xfrontend 6.3.2)
@@ -304,6 +314,8 @@ if (( TEST )); then
         Sources/Vorssaint/Core/NotchFilesStrings.swift
         Sources/Vorssaint/Core/NotchWatchStrings.swift
         Sources/Vorssaint/Services/Notch/NotchWatchSupport.swift
+        Sources/Vorssaint/Core/NotchHeadphonesStrings.swift
+        Sources/Vorssaint/Services/Notch/NotchHeadphonesSupport.swift
         Sources/Vorssaint/Core/NotchMascotStrings.swift
         Sources/Vorssaint/Services/Notch/NotchMascotSupport.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
@@ -659,6 +671,19 @@ if (( TEST )); then
 fi
 
 echo "▸ Compiling ($BUILD_CONFIGURATION) against $(basename "$SDK")…"
+mkdir -p build/objects/sony-headphones-bridge
+for cpp in BluetoothWrapper ByteMagic CommandSerializer Headphones ProtocolParsers; do
+    xcrun clang++ -O2 -std=c++17 -target "$TARGET" -isysroot "$SDK" \
+        -I Sources/SonyHeadphonesBridge -I Sources/SonyHeadphonesBridge/include \
+        -c "Sources/SonyHeadphonesBridge/$cpp.cpp" \
+        -o "build/objects/sony-headphones-bridge/$cpp.o"
+done
+for mm in MacOSBluetoothConnector HeadphonesBridge; do
+    xcrun clang++ -O2 -std=c++17 -fobjc-arc -target "$TARGET" -isysroot "$SDK" \
+        -I Sources/SonyHeadphonesBridge -I Sources/SonyHeadphonesBridge/include \
+        -c "Sources/SonyHeadphonesBridge/$mm.mm" \
+        -o "build/objects/sony-headphones-bridge/$mm.o"
+done
 APP_SOURCES=(Sources/Vorssaint/**/*.swift)
 if (( ! DEV )); then
     # A release starts from an empty build directory, so nothing an earlier
@@ -678,9 +703,10 @@ write_swift_output_file_map "$APP_OUTPUT_FILE_MAP" "$APP_OBJECT_DIR" "${APP_SOUR
 swiftc "${APP_OPTIMIZATION_FLAGS[@]}" -incremental -enable-batch-mode -j "$(sysctl -n hw.logicalcpu)" \
     -output-file-map "$APP_OUTPUT_FILE_MAP" \
     -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" "${VM_STATISTICS_COMPAT_FLAGS[@]}" "${HID_EVENT_SYSTEM_FLAGS[@]}" \
-    "${CORE_AUDIO_TAP_FLAGS[@]}" "${GIF_CODEC_FLAGS[@]}" \
+    "${CORE_AUDIO_TAP_FLAGS[@]}" "${GIF_CODEC_FLAGS[@]}" "${SONY_BRIDGE_FLAGS[@]}" \
     "${BUILD_VARIANT_FLAGS[@]}" \
-    "${APP_SOURCES[@]}" "${GIF_CODEC_OBJECTS[@]}" -o "build/$EXECUTABLE"
+    "${APP_SOURCES[@]}" "${GIF_CODEC_OBJECTS[@]}" "${SONY_BRIDGE_OBJECTS[@]}" \
+    -lc++ -framework IOBluetooth -framework IOBluetoothUI -o "build/$EXECUTABLE"
 xcrun dyld_info -imports "build/$EXECUTABLE" | awk -f Tests/AudioTapImports.awk
 
 echo "▸ Compiling Finder New File extension…"
@@ -781,7 +807,7 @@ if (( DEV )); then
     /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName $APP_BUNDLE_ID.finder-new-file" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 vorssaint-dev-new-file" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$STAGE/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_NAME" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Marvin" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXECUTABLE" "$STAGE/Contents/Info.plist"
     FAN_PLIST="$STAGE/Contents/Library/LaunchDaemons/$FAN_HELPER_ID.plist"
     /usr/libexec/PlistBuddy -c "Set :Label $FAN_HELPER_ID" "$FAN_PLIST"
@@ -809,6 +835,7 @@ FAN_HELPER_VERSION="$(
 printf 'APPL????' > "$STAGE/Contents/PkgInfo"
 cp build/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
 cp Sources/RecorderGIFCodec/vendor/cgif/LICENSE "$STAGE/Contents/Resources/cgif-LICENSE.txt"
+cp Sources/SonyHeadphonesBridge/LICENSE "$STAGE/Contents/Resources/Overhead-LICENSE.txt"
 cp build/MenuBarIcon.png build/MenuBarIcon@2x.png build/BrandMark.png "$STAGE/Contents/Resources/"
 if [[ -f build/Assets.car ]]; then
     cp build/Assets.car "$STAGE/Contents/Resources/Assets.car"

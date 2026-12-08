@@ -1,0 +1,4 @@
+module SonyHeadphonesBridge {
+    header "include/HeadphonesBridge.h"
+    export *
+}

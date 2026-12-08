@@ -58,13 +58,13 @@ struct NotchNotice: Equatable {
         // A level's wings are as wide as its mark and its widest reading, so
         // the island holds still as the value gains or loses a digit; the
         // meter takes the same width on the other side.
-        if level != nil, event != .accessory {
+        if level != nil, event != .accessory, event != .headphones {
             let wing = ceil(Self.levelInset + 18 + 8 + max(leading, measured("100%")))
             return NotchNoticeWings(leading: wing, trailing: wing)
         }
         // Long accessory names still use bounded truncation.
         let maximum: CGFloat = event == .track ? Self.trackMaximumWing
-            : event == .accessory && level == nil ? 160 : 240
+            : (event == .accessory || event == .headphones) && level == nil ? 160 : 240
         func fitted(_ content: CGFloat) -> CGFloat { min(maximum, max(Self.minimumWing, ceil(content) + 16 + cameraGap)) }
         // An empty title leaves the mark alone, without the space after it.
         let mark = fitted(leading > 0 ? leading + 18 + 8 : 18)
@@ -107,7 +107,7 @@ struct NotchNotice: Equatable {
     /// narrow as its content still clears; only a display too narrow for a
     /// side's content takes some of it.
     func inset(wing: CGFloat) -> CGFloat {
-        level != nil && event != .accessory ? Self.levelInset : min(NotchNotificationBannerLayout.inset, wing / 2)
+        level != nil && event != .accessory && event != .headphones ? Self.levelInset : min(NotchNotificationBannerLayout.inset, wing / 2)
     }
 
     /// Where the companion stands in this notice, as an offset of its centre
@@ -1296,6 +1296,7 @@ final class NotchService: ObservableObject {
         syncGestures()
         NotchTimerService.shared.syncWithPreferences()
         NotchAccessoryService.shared.syncWithPreferences()
+        SonyHeadphonesService.shared.syncWithPreferences()
         let signature = NotchEvent.allCases.map { String(NotchSupport.routes($0)) }.joined()
             + NotchSupport.idleContent().rawValue + String(NotchSupport.watchesMusicActivity())
             + String(NotchKeepAwakeSupport.showsActivity())
@@ -1381,6 +1382,7 @@ final class NotchService: ObservableObject {
         running = false
         NotchTimerService.shared.stop()
         NotchAccessoryService.shared.stop()
+        SonyHeadphonesService.shared.stop()
         NotchWatchService.shared.stop()
         let cancelCapture = captureControlsCancel
         endCaptureControls()
@@ -1441,6 +1443,7 @@ final class NotchService: ObservableObject {
         NotchAudioLevelService.shared.stop()
         CameraPreviewService.shared.hideEmbedded()
         NotchAccessoryService.shared.suspend()
+        SonyHeadphonesService.shared.suspend()
         NotchDownloadService.shared.stop()
         NotchCalendarService.shared.stop()
         NotchNotificationService.shared.stop()
@@ -2576,7 +2579,8 @@ final class NotchService: ObservableObject {
             return
         }
         open(selectedNotice.event == .download ? .downloads : selectedNotice.event == .timer ? .timer
-             : selectedNotice.event == .accessory ? .system : selectedNotice.event == .systemNotification ? .notifications
+             : selectedNotice.event == .accessory ? .system : selectedNotice.event == .headphones ? .headphones
+             : selectedNotice.event == .systemNotification ? .notifications
              : selectedNotice.event == .clipboard ? .clipboard : selectedNotice.event == .agents ? .agents
              : selectedNotice.event == .track ? .music : selectedNotice.event == .microphone ? .mixer
              : selectedNotice.event == .watch ? .watch : .controls)
