@@ -43,15 +43,16 @@ enum NotchAgentLimitReadingTests {
                     for title in [text.session, "\(text.weekly) · Sonnet"] {
                         for countdown in [nil, AgentFormat.duration(6 * 86_400 + 23 * 3600, locale: locale),
                                           "≈ " + AgentFormat.duration(4 * 3600 + 59 * 60, locale: locale)] {
+                          for cost in [nil, AgentFormat.cost(123.45, partial: true, locale: locale)] {
                             let host = NSHostingView(rootView: NotchAgentLimitReading(
-                                title: title, share: share, countdown: countdown, tint: .white)
+                                title: title, share: share, countdown: countdown, cost: cost, tint: .white)
                                 .environment(\.locale, locale).frame(width: width, height: 24))
                             window.contentView = host
                             window.setContentSize(CGSize(width: width, height: 24))
                             settle(host)
                             let readings = elements(host)
                                 .filter { $0.accessibilityIdentifier?() == "notch.agentLimitShare" }
-                            let context = "\(language.rawValue), \(width) pt, \(title), \(share), reset \(countdown ?? "none")"
+                            let context = "\(language.rawValue), \(width) pt, \(title), \(share), reset \(countdown ?? "none"), cost \(cost ?? "none")"
                             suite.expect(readings.count == 1, "one visible limit reading: \(context)")
                             guard let reading = readings.first else { continue }
                             suite.expect(readingText(reading) == share,
@@ -61,6 +62,7 @@ enum NotchAgentLimitReadingTests {
                             suite.expect(frame.width >= required - 1 && frame.minX >= bounds.minX - 1
                                          && frame.maxX <= bounds.maxX + 1 && frame.height > 0,
                                          "the whole worded limit stays inside its card: \(context)")
+                          }
                         }
                     }
                 }
@@ -79,6 +81,44 @@ enum NotchAgentLimitReadingTests {
                          "a reset countdown gives way only when the complete reading needs its room at \(width) pt")
         }
         costReadings(suite, in: window)
+        sessionAndPeriodCosts(suite)
+    }
+
+    /// The Claude session row's API value and the Spending card's other periods.
+    private static func sessionAndPeriodCosts(_ suite: TestSuite) {
+        let text = FeatureStrings.notchAgents(.enUS)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let session = AgentLimitWindow(id: "s", kind: .session, minutes: 300, scope: nil, usedPercent: 40,
+                                       resetsAt: now.addingTimeInterval(3600))
+        let weekly = AgentLimitWindow(id: "w", kind: .weekly, minutes: 10_080, scope: nil, usedPercent: 40, resetsAt: nil)
+        var totals = AgentTotals()
+        totals.add(AgentUsageRecord(provider: .claude, date: now, model: "claude-opus-5-5", project: "p", session: "s",
+                                    tokens: AgentTokens(output: 100), cost: 1.25, savings: 0))
+        let block = AgentBlock(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(4 * 3600), totals: totals)
+        suite.expect(NotchAgentSupport.sessionCost(provider: .claude, window: session, block: block, now: now)?.cost == 1.25,
+                     "the Claude session row carries its five-hour block's API value")
+        suite.expect(NotchAgentSupport.sessionCost(provider: .claude, window: weekly, block: block, now: now) == nil
+                        && NotchAgentSupport.sessionCost(provider: .antigravity, window: session, block: block, now: now) == nil
+                        && NotchAgentSupport.sessionCost(provider: .claude, window: session, block: block, now: block.end) == nil
+                        && NotchAgentSupport.sessionCost(provider: .claude, window: session, block: nil, now: now) == nil,
+                     "only Claude's session row shows a cost, and only while its block runs")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let records = [now, now.addingTimeInterval(-10 * 86_400)].map { date in
+            AgentUsageRecord(provider: .claude, date: date, model: "claude-opus-5-5", project: "p", session: "s",
+                             tokens: AgentTokens(output: 100), cost: 2, savings: 0)
+        }
+        let snapshot = AgentUsageSummary.snapshot(records: records, limits: [:], live: [], plans: [:],
+                                                  providers: [.claude], now: now, calendar: calendar)
+        let others = NotchAgentSupport.otherPeriods(.today, snapshot: snapshot, text: text)
+        let week: String = text.period(.week) + " " + AgentFormat.cost(snapshot, for: .week)
+        let month: String = text.period(.month) + " " + AgentFormat.cost(snapshot, for: .month)
+        let monthCost = snapshot.usage(.month).total.cost, weekCost = snapshot.usage(.week).total.cost
+        suite.expect(others == week + " · " + month && monthCost == 4 && weekCost == 2,
+                     "the Spending card names the week and the month beside today: \(others)")
+        suite.expect(!NotchAgentSupport.otherPeriods(.month, snapshot: snapshot, text: text).contains(text.period(.month)),
+                     "the chosen period is not repeated in the footer")
     }
 
     @MainActor private static func costReadings(_ suite: TestSuite, in window: NSWindow) {

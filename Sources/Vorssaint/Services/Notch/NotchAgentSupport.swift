@@ -395,6 +395,25 @@ enum NotchAgentSupport {
         return provider == .claude && age >= AgentClaudeAppUsage.freshness
     }
 
+    /// The API value of the Claude session a limits row shows: the current
+    /// five-hour block from Claude Code's logs. Without a reading the card
+    /// shows the block itself; with one, its cost stays beside the meter.
+    static func sessionCost(provider: AgentProvider, window: AgentLimitWindow, block: AgentBlock?,
+                            now: Date) -> AgentTotals? {
+        guard provider == .claude, window.kind == .session, let block, block.end > now,
+              block.totals.requests > 0 || block.totals.cost > 0 else { return nil }
+        return block.totals
+    }
+
+    /// The periods other than the one chosen, with their API value, so the
+    /// Spending card reads today, the week and the month at once.
+    static func otherPeriods(_ chosen: AgentPeriod, snapshot: AgentUsageSnapshot,
+                             text: NotchAgentStrings) -> String {
+        AgentPeriod.allCases.filter { $0 != chosen }
+            .map { text.period($0) + " " + AgentFormat.cost(snapshot, for: $0) }
+            .joined(separator: " · ")
+    }
+
     static func contentHeight(_ rows: [[NotchAgentTile]]) -> CGFloat {
         guard !rows.isEmpty else { return 0 }
         return rows.map(height).reduce(0, +) + spacing * CGFloat(rows.count - 1)

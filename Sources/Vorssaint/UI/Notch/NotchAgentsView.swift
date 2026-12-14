@@ -199,6 +199,8 @@ private struct NotchAgentLimitReading: View {
     let title: String
     let share: String
     let countdown: String?
+    /// The API value of the session the row shows, when it is known.
+    var cost: String? = nil
     let tint: Color
 
     var body: some View {
@@ -213,14 +215,35 @@ private struct NotchAgentLimitReading: View {
                         .fixedSize()
                         .accessibilityIdentifier("notch.agentLimitCountdown")
                 }
+                costText(separated: countdown != nil)
                 Spacer(minLength: 2)
                 reading
+            }
+            // A narrow card keeps the session's cost before its countdown.
+            if cost != nil {
+                HStack(spacing: 5) {
+                    heading.fixedSize()
+                    costText(separated: false)
+                    Spacer(minLength: 2)
+                    reading
+                }
             }
             HStack(spacing: 5) {
                 heading.minimumScaleFactor(0.8)
                 Spacer(minLength: 2)
                 reading
             }
+        }
+    }
+
+    @ViewBuilder private func costText(separated: Bool) -> some View {
+        if let cost {
+            Text(separated ? "· " + cost : cost)
+                .font(.system(size: 9.5, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.7))
+                .fixedSize()
+                .accessibilityIdentifier("notch.agentLimitCost")
         }
     }
 
@@ -450,14 +473,18 @@ private struct NotchAgentLimitsCard: View {
         let reset = AgentLimitSupport.displayedReset(window, now: now).map {
             (window.estimatedResetsAt == nil ? "" : "≈ ") + countdown(to: $0)
         }
+        let session = NotchAgentSupport.sessionCost(provider: provider, window: window,
+                                                    block: snapshot.claudeBlock, now: now)
+        let cost = session.map { AgentFormat.cost($0) }
         return VStack(alignment: .leading, spacing: 2) {
             NotchAgentLimitReading(title: label(window),
                                   share: NotchAgentSupport.limitShare(window, display: display, text: text),
-                                  countdown: reset, tint: tint == provider.tint ? Color.white : tint)
+                                  countdown: reset, cost: cost, tint: tint == provider.tint ? Color.white : tint)
             NotchAgentMeter(value: fraction, pace: pace.map { remaining ? 1 - $0.elapsed : $0.elapsed },
                             tint: tint, height: 4)
         }
-        .help(help(window))
+        .help([help(window), cost.map { text.costDescription($0, partial: session?.hasPartialCost ?? false) }]
+            .compactMap { $0 }.joined(separator: " · "))
     }
 
     /// What the window covers: its length, or the model it is kept for.
@@ -636,12 +663,15 @@ private struct NotchAgentSpendCard: View {
                 .accessibilityValue(text.costDescription(amount, partial: partial))
                 .help(partial ? text.partialCostNote : text.valueNote)
                 split(usage)
-                Text(footer(usage))
+                // The other periods' value; tokens and the cache share move
+                // to the tooltip.
+                Text(NotchAgentSupport.otherPeriods(period, snapshot: snapshot, text: text))
                     .font(.system(size: 10))
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .help(text.saved(AgentFormat.cost(usage.total.savings)))
+                    .minimumScaleFactor(0.8)
+                    .help(footer(usage) + "\n" + text.saved(AgentFormat.cost(usage.total.savings)))
             }
         }
     }
