@@ -10,6 +10,7 @@ enum AntigravityAgentTests {
         mockCLIRun(suite)
         sqliteIndex(suite)
         readerAndSubagents(suite)
+        orchestratorStepModels(suite)
         geminiPricing(suite)
         poolLimitFocus(suite)
     }
@@ -297,5 +298,159 @@ enum AntigravityAgentTests {
         ], observedAt: now, source: .sessionLog)
         suite.expect(NotchAgentSupport.focusedLimit(codexWeeklyOnlyModel, focus: .weekly, now: now)?.id == "session-main",
                      "Codex weekly focus still ignores model-scoped weekly window and falls back to binding window")
+    }
+
+    private static func orchestratorStepModels(_ suite: TestSuite) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vorss-agy-orch-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let sessionID = UUID().uuidString.lowercased()
+        let dataDir = folder.appending(path: "antigravity-cli", directoryHint: .isDirectory)
+        let logURL = dataDir.appending(path: "brain/\(sessionID)/.system_generated/logs/transcript.jsonl")
+        let convDir = dataDir.appending(path: "conversations", directoryHint: .isDirectory)
+        let dbPath = convDir.appending(path: "\(sessionID).db").path
+        do {
+            try FileManager.default.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: convDir, withIntermediateDirectories: true)
+        } catch {
+            suite.expect(false, "creates orchestrator SQLite test fixture: \(error)")
+            return
+        }
+
+        var db: OpaquePointer?
+        guard sqlite3_open(dbPath, &db) == SQLITE_OK, let db else {
+            suite.expect(false, "opens orchestrator test conversation db")
+            return
+        }
+        defer { sqlite3_close(db) }
+
+        let schema = """
+        PRAGMA journal_mode=WAL;
+        CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB, size INTEGER NOT NULL DEFAULT 0);
+        """
+        guard sqlite3_exec(db, schema, nil, nil, nil) == SQLITE_OK else {
+            suite.expect(false, "creates gen_metadata table in test fixture")
+            return
+        }
+
+        func varint(_ value: UInt64) -> [UInt8] {
+            var v = value
+            var out: [UInt8] = []
+            repeat {
+                var byte = UInt8(v & 0x7F)
+                v >>= 7
+                if v != 0 { byte |= 0x80 }
+                out.append(byte)
+            } while v != 0
+            return out
+        }
+
+        func lengthDelimited(_ field: UInt64, _ payload: [UInt8]) -> [UInt8] {
+            varint((field << 3) | 2) + varint(UInt64(payload.count)) + payload
+        }
+
+        func makeBlob(stepIndices: [Int], enumInt: Int, thinkingTokens: Int, slug: String, label: String) -> Data {
+            let tokenMsg = varint((1 << 3) | 0) + varint(UInt64(enumInt))
+                + varint((10 << 3) | 0) + varint(UInt64(thinkingTokens))
+            let genMsg = varint((3 << 3) | 0) + varint(UInt64(enumInt))
+                + lengthDelimited(4, tokenMsg)
+                + lengthDelimited(19, Array(slug.utf8))
+                + lengthDelimited(21, Array(label.utf8))
+            let packedSteps = stepIndices.flatMap { varint(UInt64($0)) }
+            return Data(lengthDelimited(1, genMsg) + lengthDelimited(2, packedSteps))
+        }
+
+        func insertGenRow(idx: Int, blob: Data) -> Bool {
+            var stmt: OpaquePointer?
+            defer { sqlite3_finalize(stmt) }
+            guard sqlite3_prepare_v2(db, "INSERT INTO gen_metadata (idx, data, size) VALUES (?, ?, 0)", -1, &stmt, nil) == SQLITE_OK,
+                  let stmt else { return false }
+            sqlite3_bind_int64(stmt, 1, sqlite3_int64(idx))
+            _ = blob.withUnsafeBytes { raw in
+                sqlite3_bind_blob(stmt, 2, raw.baseAddress, Int32(blob.count), unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            }
+            return sqlite3_step(stmt) == SQLITE_DONE
+        }
+
+        suite.expect(
+            insertGenRow(idx: 1, blob: makeBlob(stepIndices: [1, 2], enumInt: 1667, thinkingTokens: 400,
+                                                slug: "gemini-pro-orchestrator", label: "Orchestrator (Carbon)"))
+            && insertGenRow(idx: 2, blob: makeBlob(stepIndices: [3], enumInt: 1669, thinkingTokens: 200,
+                                                   slug: "gemini-flash-worker-agy", label: "Gemini 4 Hydrogen (Orchestrator)")),
+            "populates WAL gen_metadata protobuf fixture rows"
+        )
+
+        var state = AgentLogState()
+        AntigravityReader.adopt(path: logURL.path, into: &state)
+        let reader = AntigravityReader()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lines = [
+            #"{"step_index":0,"type":"USER_INPUT","created_at":"2026-12-14T10:00:00Z","content":"<ADDITIONAL_METADATA>\nModel: Orchestrator (Carbon)\n</ADDITIONAL_METADATA>"}"#,
+            #"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"2026-12-14T10:00:01Z","status":"DONE","input_tokens":10000,"cache_read_tokens":100000,"output_tokens":1000}"#,
+            #"{"step_index":3,"type":"PLANNER_RESPONSE","created_at":"2026-12-14T10:00:02Z","status":"DONE","input_tokens":10000,"cache_read_tokens":100000,"output_tokens":1000}"#,
+            #"{"step_index":4,"type":"CHECKPOINT","created_at":"2026-12-14T10:00:03Z","status":"DONE","input_tokens":10000,"cache_read_tokens":100000,"output_tokens":1000}"#
+        ]
+
+        var collected: [AgentUsageRecord] = []
+        for raw in lines {
+            for entry in reader.parse(Data(raw.utf8), state: &state, now: now) {
+                if case .usage(_, let record, _) = entry {
+                    collected.append(record)
+                }
+            }
+        }
+
+        let walAppended = insertGenRow(
+            idx: 3,
+            blob: makeBlob(stepIndices: [5], enumInt: 1667, thinkingTokens: 300,
+                           slug: "gemini-pro-orchestrator", label: "Orchestrator (Carbon)")
+        )
+        suite.expect(walAppended, "appends live WAL gen_metadata row after initial parse")
+        let step5Line = #"{"step_index":5,"type":"PLANNER_RESPONSE","created_at":"2026-12-14T10:00:04Z","status":"DONE","input_tokens":10000,"cache_read_tokens":100000,"output_tokens":1000}"#
+        for entry in reader.parse(Data(step5Line.utf8), state: &state, now: now) {
+            if case .usage(_, let record, _) = entry {
+                collected.append(record)
+            }
+        }
+
+        suite.expect(collected.count == 4, "emits usage records for all 4 metered Orchestrator steps")
+        if collected.count == 4 {
+            let expectedCarbon = AgentPricing.cost(AgentBillable(tokens: AgentTokens(input: 10_000, cacheRead: 100_000, output: 1_000)),
+                                                   model: "gemini-4-carbon").cost ?? -1
+            let expectedHydrogen = AgentPricing.cost(AgentBillable(tokens: AgentTokens(input: 10_000, cacheRead: 100_000, output: 1_000)),
+                                                     model: "gemini-4-hydrogen").cost ?? -1
+            let s1 = collected[0]
+            let s3 = collected[1]
+            let s4 = collected[2]
+            let s5 = collected[3]
+
+            suite.expect(s1.model == "gemini-4-carbon" && s1.tokens.reasoning == 400
+                            && !AgentPricing.isFloorPriced(s1.model)
+                            && abs((s1.cost ?? 0) - expectedCarbon) < 1e-9,
+                         "step 1 planner resolves to gemini-4-carbon with reasoning tokens and Carbon pricing")
+            suite.expect(s3.model == "gemini-4-hydrogen" && s3.tokens.reasoning == 200
+                            && !AgentPricing.isFloorPriced(s3.model)
+                            && abs((s3.cost ?? 0) - expectedHydrogen) < 1e-9,
+                         "step 3 worker resolves to gemini-4-hydrogen with reasoning tokens and Hydrogen pricing")
+            suite.expect(s4.model == "gemini-4-hydrogen" && abs((s4.cost ?? 0) - expectedHydrogen) < 1e-9,
+                         "checkpoint step inherits the preceding step's resolved model")
+            suite.expect(s5.model == "gemini-4-carbon" && s5.tokens.reasoning == 300
+                            && abs((s5.cost ?? 0) - expectedCarbon) < 1e-9,
+                         "incremental WAL refresh picks up new gen_metadata rows without reopening unchanged rows")
+
+            var totals = AgentTotals()
+            for r in collected { totals.add(r) }
+            let exactSum = expectedCarbon * 2 + expectedHydrogen * 2
+            suite.expect(totals.unpriced == 0 && totals.floorPriced == 0 && !totals.hasPartialCost
+                            && abs(totals.cost - exactSum) < 1e-9,
+                         "exact per-step totals report unpriced=0, floorPriced=0 and hasPartialCost=false")
+        }
+
+        suite.expect(AgentAntigravityIndex.resolveGenerationModel(slug: "gemini-pro-orchestrator-neon", label: "", modelEnum: nil) == "gemini-4-neon"
+                        && AgentAntigravityIndex.resolveGenerationModel(slug: "gemini-pro-orchestrator-argon", label: "", modelEnum: nil) == "gemini-4-argon"
+                        && AgentAntigravityIndex.resolveGenerationModel(slug: "gemini-3.8-flash-n", label: "", modelEnum: nil) == "gemini-3.8-flash"
+                        && AgentAntigravityIndex.resolveGenerationModel(slug: "claude-opus-4-6-thinking", label: "", modelEnum: nil) == "claude-opus-4-6"
+                        && AgentAntigravityIndex.resolveGenerationModel(slug: "", label: "", modelEnum: 1318) == "gemini-3.8-flash",
+                     "resolveGenerationModel handles orchestrator variants, flash aliases, claude thinking and enum fallbacks")
     }
 }

@@ -271,12 +271,11 @@ enum AgentPricing {
 
     /// Antigravity's Orchestrator ("Orchestrator (Carbon)") splits one
     /// conversation between the planner its label names and an executor,
-    /// Gemini 4 Hydrogen unless changed, and its logs record neither the
-    /// split nor the executor. Hydrogen is the cheapest model either role can
-    /// run (planners: Neon, Carbon, Argon, Opus 5.5; executors: Hydrogen,
-    /// Neon, Sonnet 5.5), so pricing every token at its rate gives a floor:
-    /// the figure can only understate the API value, and totals that include
-    /// it read "at least".
+    /// Gemini 4 Hydrogen unless changed. When `conversations/<id>.db` is
+    /// present, `AgentAntigravityIndex` resolves each response to its real
+    /// backend model (`gemini-4-carbon`, `gemini-4-hydrogen`, etc.); when only
+    /// `transcript.jsonl` is available, `orchestrator-*` prices at the Hydrogen
+    /// floor so totals never overstate API value.
     static let orchestratorPrefix = "orchestrator-"
     static let orchestratorFloorModel = "gemini-4-hydrogen"
 

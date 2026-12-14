@@ -86,6 +86,12 @@ struct AntigravityReader: AgentHarnessReader {
             let failed = status == "ERROR" || status == "CANCELED" || status == "CANCELLED"
             let finishedTurn = !failed && !hasToolCalls && status == "DONE"
             let continuesTurn = !failed && (hasToolCalls || (status != "DONE" && !status.isEmpty))
+            let stepGeneration = object.unsignedInteger("step_index").flatMap {
+                AgentAntigravityIndex.stepGeneration(session: state.session, stepIndex: $0)
+            }
+            if let resolvedModel = stepGeneration?.model, !resolvedModel.isEmpty {
+                state.model = resolvedModel
+            }
 
             var entries: [AgentLogEntry] = []
             if !state.antigravitySubagent {
@@ -103,7 +109,8 @@ struct AntigravityReader: AgentHarnessReader {
                 }
             }
 
-            entries.append(buildUsage(object: object, date: date, requests: 1, state: state))
+            entries.append(buildUsage(object: object, date: date, requests: 1, state: state,
+                                      reasoningFallback: stepGeneration?.reasoningTokens ?? 0))
 
             if !state.antigravitySubagent, finishedTurn, state.turnOpen {
                 state.turnOpen = false
@@ -137,7 +144,8 @@ struct AntigravityReader: AgentHarnessReader {
             || object.unsignedInteger("thinking_tokens") != nil
     }
 
-    private func buildUsage(object: AgentLogObject, date: Date, requests: Int, state: AgentLogState) -> AgentLogEntry {
+    private func buildUsage(object: AgentLogObject, date: Date, requests: Int, state: AgentLogState,
+                            reasoningFallback: Int = 0) -> AgentLogEntry {
         let stepKey = object.unsignedInteger("step_index").map(String.init) ?? String(date.timeIntervalSince1970)
         let key = "antigravity:\(state.session):\(stepKey)"
         guard hasTokenCounters(object) else {
@@ -148,12 +156,14 @@ struct AntigravityReader: AgentHarnessReader {
                                           cost: nil, savings: 0)
             return .usage(key: key, record: record, billable: billable)
         }
+        let outputTokens = object.unsignedInteger("output_tokens") ?? 0
+        let reasoningTokens = object.unsignedInteger("thinking_tokens") ?? min(outputTokens, max(0, reasoningFallback))
         let tokens = AgentTokens(
             input: object.unsignedInteger("input_tokens") ?? 0,
             cacheWrite: 0,
             cacheRead: object.unsignedInteger("cache_read_tokens") ?? 0,
-            output: object.unsignedInteger("output_tokens") ?? 0,
-            reasoning: object.unsignedInteger("thinking_tokens") ?? 0
+            output: outputTokens,
+            reasoning: reasoningTokens
         )
         let billable = AgentBillable(tokens: tokens)
         let priced = AgentPricing.cost(billable, model: state.model, at: date)
