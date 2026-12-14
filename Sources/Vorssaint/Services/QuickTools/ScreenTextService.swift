@@ -213,7 +213,7 @@ final class ScreenTextService: ObservableObject {
     static func copyAndConfirm(_ value: String, openURL: URL? = nil) -> Bool {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.declareVorssaintSource()
+        pasteboard.declareMarvinSource()
         guard pasteboard.setString(value, forType: .string) else { return false }
         QuickToolHUD.showCopied(title: L10n.shared.s.copiedToClipboard,
                                 detail: value,

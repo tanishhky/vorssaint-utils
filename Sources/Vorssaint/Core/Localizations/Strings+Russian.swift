@@ -62,7 +62,7 @@ extension Strings {
         keepAwakeMouseJiggleCaption: "Во время сеанса слегка двигает указатель с выбранным интервалом.",
         keepAwakeMouseJiggleInterval: "Интервал",
         keepAwakeActiveIconLabel: "Активный значок",
-        keepAwakeActiveIconVorssaint: "Marvin",
+        keepAwakeActiveIconMarvin: "Marvin",
         keepAwakeActiveIconCoffee: "Кофе",
         keepAwakeActiveIconEye: "Глаз",
         keepAwakeActiveIconMoon: "Луна",

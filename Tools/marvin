@@ -1,0 +1,63 @@
+#!/bin/zsh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vorssaint
+#
+# marvin: the command line for the Marvin app, for people and for agents
+# (Claude Code, Antigravity, scripts). It finds the app and runs its own
+# binary in control mode; `marvin help` lists the commands and AGENTS.md
+# explains the whole surface.
+#
+#   MARVIN_APP=/path/to/Marvin.app   use this copy of the app
+#   MARVIN_DEV=1                     prefer "Marvin (Developer).app"
+#
+# `marvin install-cli [dir]` links this script into dir (default ~/.local/bin).
+
+set -euo pipefail
+
+find_app() {
+    if [[ -n "${MARVIN_APP:-}" ]]; then
+        print -r -- "$MARVIN_APP"; return 0
+    fi
+    local self="${0:A}"
+    if [[ "$self" == */Contents/Resources/bin/marvin ]]; then
+        print -r -- "${self%/Contents/Resources/bin/marvin}"; return 0
+    fi
+    local -a names
+    if [[ -n "${MARVIN_DEV:-}" ]]; then
+        names=("Marvin (Developer).app" "Marvin.app")
+    else
+        names=("Marvin.app" "Marvin (Developer).app")
+    fi
+    local name dir
+    for name in "${names[@]}"; do
+        for dir in /Applications "$HOME/Applications"; do
+            if [[ -d "$dir/$name" ]]; then print -r -- "$dir/$name"; return 0; fi
+        done
+    done
+    local found
+    found="$(/usr/bin/mdfind "kMDItemCFBundleIdentifier == 'com.vorssaint.utils'" 2>/dev/null | /usr/bin/head -n 1)"
+    if [[ -n "$found" ]]; then print -r -- "$found"; return 0; fi
+    return 1
+}
+
+if [[ "${1:-}" == "install-cli" ]]; then
+    target="${2:-$HOME/.local/bin}"
+    mkdir -p "$target"
+    ln -sf "${0:A}" "$target/marvin"
+    print -r -- "linked $target/marvin -> ${0:A}"
+    if [[ ":$PATH:" != *":$target:"* ]]; then
+        print -r -- "add $target to your PATH, e.g. in ~/.zshrc: export PATH=\"$target:\$PATH\""
+    fi
+    exit 0
+fi
+
+if ! app="$(find_app)"; then
+    print -u2 -r -- "marvin: cannot find Marvin.app; set MARVIN_APP=/path/to/Marvin.app"
+    exit 1
+fi
+executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>/dev/null || true)"
+if [[ -z "$executable" || ! -x "$app/Contents/MacOS/$executable" ]]; then
+    print -u2 -r -- "marvin: $app has no runnable binary"
+    exit 1
+fi
+exec "$app/Contents/MacOS/$executable" ctl "$@"

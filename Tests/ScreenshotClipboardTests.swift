@@ -25,7 +25,7 @@ enum ScreenshotClipboardTests {
         func writeObjects(_ objects: [NSPasteboardWriting]) -> Bool {
             acceptsWrites && contents.writeObjects(objects)
         }
-        func declareVorssaintSource() { contents.declareVorssaintSource() }
+        func declareMarvinSource() { contents.declareMarvinSource() }
     }
 
     enum NSSound {

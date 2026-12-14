@@ -13,7 +13,7 @@ enum AppInfo {
     /// install official Vorssaint releases over it. Marvin never does that.
     static let skipsUpstreamUpdates = true
     static let websiteURL = URL(string: "https://vorssaint.com")!
-    static let repositoryURL = URL(string: "https://github.com/tanishhky/vorssaint-utils")!
+    static let repositoryURL = URL(string: "https://github.com/tanishhky/marvin")!
     static let upstreamRepositoryURL = URL(string: "https://github.com/vorssaint/vorssaint-utils")!
     static let coffeeURL = URL(string: "https://buymeacoffee.com/vorssaint")!
     static let discordURL = URL(string: "https://discord.gg/M6BwWH4BJp")!

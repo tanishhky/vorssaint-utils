@@ -62,7 +62,7 @@ extension Strings {
         keepAwakeMouseJiggleCaption: "工作階段期間按所選間隔輕微移動游標。",
         keepAwakeMouseJiggleInterval: "間隔",
         keepAwakeActiveIconLabel: "使用中的圖示",
-        keepAwakeActiveIconVorssaint: "Marvin",
+        keepAwakeActiveIconMarvin: "Marvin",
         keepAwakeActiveIconCoffee: "咖啡",
         keepAwakeActiveIconEye: "眼睛",
         keepAwakeActiveIconMoon: "月亮",

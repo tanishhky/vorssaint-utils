@@ -2,12 +2,8 @@
   "fill-specializations": [
     {
       "value": {
-        "automatic-gradient": "srgb:0.43137,0.30196,0.96078,1.00000"
+        "solid": "srgb:0.07843,0.08627,0.10196,1.00000"
       }
-    },
-    {
-      "appearance": "dark",
-      "value": "automatic"
     }
   ],
   "groups": [
@@ -17,8 +13,8 @@
       "layers": [
         {
           "hidden": false,
-          "image-name": "marvin-mark.svg",
-          "name": "MarvinMark",
+          "image-name": "marvin-robot.svg",
+          "name": "MarvinRobot",
           "position": {
             "scale": 1.0,
             "translation-in-points": [

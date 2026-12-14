@@ -62,7 +62,7 @@ extension Strings {
         keepAwakeMouseJiggleCaption: "Durante una sesión, mueve un poco el cursor en el intervalo elegido.",
         keepAwakeMouseJiggleInterval: "Intervalo",
         keepAwakeActiveIconLabel: "Icono activo",
-        keepAwakeActiveIconVorssaint: "Marvin",
+        keepAwakeActiveIconMarvin: "Marvin",
         keepAwakeActiveIconCoffee: "Café",
         keepAwakeActiveIconEye: "Ojo",
         keepAwakeActiveIconMoon: "Luna",

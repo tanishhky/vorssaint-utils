@@ -456,6 +456,12 @@ struct NotchView: View {
             let shortcuts = items.filter { $0 != .music && !$0.isLevel }
             let levels = items.filter(\.isLevel).count
             let band = NotchBand(geometry: service.expandedGeometry, contentWidth: size.width)
+            // A home grid scrolls through every row past the ones shown.
+            if let grid = NotchOverviewGrid.contentHeight(controls: items,
+                                                          bandLevels: NotchLayout.bandLevelCount(levels, band: band)) {
+                size.height = max(size.height, grid)
+                break
+            }
             size.height = max(size.height, NotchLayout.controls(
                 hasCards: items.contains(.music), levelRow: NotchLayout.bandLevelCount(levels, band: band) < levels,
                 shortcutCount: shortcuts.count, width: size.width, height: size.height).height)

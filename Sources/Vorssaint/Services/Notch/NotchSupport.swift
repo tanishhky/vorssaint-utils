@@ -579,6 +579,8 @@ enum NotchLayout {
         case .music: return musicContentWidth
         case .timer: return timerContentWidth
         case .controls:
+            // A home grid takes whatever width the island has.
+            if NotchOverviewGrid.isEnabled() { return nil }
             let shortcuts = controls.filter { !$0.isLevel && $0 != .music }.count
             guard shortcuts <= railCapacity(width: width, itemWidth: shortcutWidth, spacing: shortcutSpacing) else { return nil }
             let rail = CGFloat(shortcuts) * (shortcutWidth + shortcutSpacing) - (shortcuts > 0 ? shortcutSpacing : 0)
@@ -595,6 +597,8 @@ enum NotchLayout {
     /// nothing under the other, so they share a row below the camera's,
     /// as they do where the button leaves the first one too little.
     static func bandLevelCount(_ levels: Int, band: NotchBand) -> Int {
+        // A home grid set to hold the levels takes them out of the row.
+        if NotchOverviewGrid.takesLevelsFromTopRow() { return 0 }
         let count = max(0, levels)
         guard band.besideCamera else {
             // The trailing end keeps the row's spacing before the island's marks.
@@ -2806,6 +2810,13 @@ struct NotchGeometry: Equatable {
                 // from the cards and the rail; a custom height holds them all.
                 let levels = max(0, sliderCount)
                 let band = NotchBand(geometry: self, contentWidth: contentWidth)
+                // A home grid is as tall as its rows, up to the rows it shows
+                // before scrolling; the display and a custom height bound it.
+                if let grid = NotchOverviewGrid.pageHeight(controls: NotchSupport.controls(),
+                                                           bandLevels: NotchLayout.bandLevelCount(levels, band: band)) {
+                    contentHeight = grid
+                    break
+                }
                 let levelRow = NotchLayout.bandLevelCount(levels, band: band) < levels
                 let room = budget + (levelRow && layout != .custom ? NotchLayout.levelRowHeight + NotchLayout.rowSpacing : 0)
                 let home = NotchLayout.controls(hasCards: controlsHaveMusic, levelRow: levelRow,

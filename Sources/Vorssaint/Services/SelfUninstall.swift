@@ -74,7 +74,7 @@ enum SelfUninstall {
     }
 
     /// Clears permissions, removes preferences and saved state, sends the app
-    /// bundle to the Trash and quits. Used by "Uninstall Vorssaint completely".
+    /// bundle to the Trash and quits. Used by "Uninstall Marvin completely".
     /// A failure passes the message explaining what stopped it.
     static func uninstallCompletely(onFailure: @escaping (String) -> Void) {
         // A failed reset may have changed some grants. Recheck them before

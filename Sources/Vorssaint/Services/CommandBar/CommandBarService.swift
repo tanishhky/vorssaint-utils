@@ -919,7 +919,7 @@ final class CommandBarService: ObservableObject {
         refreshAfterPreferenceChange()
     }
 
-    /// Every Vorssaint-side reason to refuse a combination. Whether macOS
+    /// Every Marvin-side reason to refuse a combination. Whether macOS
     /// answers it is asked afterwards, so a row can offer to take it over.
     private func rowShortcutIssue(_ shortcut: GlobalShortcut, for entry: CommandBarEntry) -> String? {
         let strings = L10n.shared.s
@@ -2802,7 +2802,7 @@ final class CommandBarService: ObservableObject {
     private func beginCapturingShortcut(_ entry: CommandBarEntry) {
         ShortcutCapture.begin()
         // The tap sits ahead of the app's own menu. Without it, Command Q
-        // never reaches the local monitor. It quits Vorssaint instead of
+        // never reaches the local monitor. It quits Marvin instead of
         // landing on the card (issue #1193). When Accessibility cannot
         // create the tap, the monitor below still records as before.
         // With the tap, the held-key drain lives there; without it, the
@@ -3780,7 +3780,7 @@ final class CommandBarService: ObservableObject {
                 switch key {
                 case "q", "w", "m", "h":
                     // The app's menu owns these combinations and the panel is
-                    // key, so they would quit, close or hide Vorssaint while
+                    // key, so they would quit, close or hide Marvin while
                     // the person believes they are acting on the app the bar
                     // is floating over.
                     return nil

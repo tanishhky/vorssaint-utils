@@ -187,6 +187,24 @@ Reorder or hide panel sections, choose a compact layout, and export settings to 
 - **Extra brightness.** Use a MacBook Pro XDR display's HDR headroom to go beyond its normal maximum brightness.
 - **Bluetooth on sleep.** Disconnect Bluetooth during sleep and restore it on wake only if Vorssaint turned it off.
 
+## Drive it from a terminal or an agent
+
+Marvin can be set up entirely from the command line, so Claude Code,
+Antigravity or a script can change it as easily as you can:
+
+```sh
+/Applications/Marvin.app/Contents/Resources/bin/marvin install-cli
+marvin status
+marvin grid columns 6
+marvin grid span music 3x2
+marvin feature on clipboardHistory
+```
+
+Every setting also lives in `~/.config/marvin/config.json`; save it and the
+running app picks the change up within a second. The island overview is a grid
+you can resize by dragging (Edit Layout in the island) or from the file and the
+CLI. [AGENTS.md](AGENTS.md) documents the whole surface.
+
 ## Install
 
 With [Homebrew](https://brew.sh):

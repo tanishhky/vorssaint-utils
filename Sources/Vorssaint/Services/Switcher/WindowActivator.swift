@@ -7,7 +7,7 @@ import ApplicationServices
 private let switcherAXPressedNotification = "AXPressed"
 
 /// Shared by the pending writes of one window selection. A later click or
-/// keystroke belongs to the user even when no other Vorssaint activation ran.
+/// keystroke belongs to the user even when no other Marvin activation ran.
 /// The queued work owns this guard; its monitors disappear with the last pass.
 final class SwitcherActivationWriteGuard {
     private let lock = NSLock()
@@ -490,7 +490,7 @@ enum WindowActivator {
     ///
     /// Our own windows are refused rather than special-cased: reading this
     /// process's own Accessibility tree from the main thread is the one call
-    /// that can deadlock, and Vorssaint has no Dock icon to drag a preview
+    /// that can deadlock, and Marvin has no Dock icon to drag a preview
     /// from in the first place.
     @discardableResult
     static func setWindowOrigin(_ origin: CGPoint, windowID: CGWindowID, pid: pid_t) -> Bool {

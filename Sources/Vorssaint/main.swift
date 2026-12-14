@@ -3,6 +3,12 @@
 
 import AppKit
 
+// `marvin` commands (Tools/marvin runs `<binary> ctl ...`) read and change
+// settings and talk to the running app; they never start the app itself.
+if MarvinCLI.isRequested(by: CommandLine.arguments) {
+    MarvinCLI.runAndExit(CommandLine.arguments)
+}
+
 // Select backup mode before cleanup and diagnostic arguments can act. Invalid
 // backup commands must leave files, input mappings and recovery journals alone.
 if let command = SettingsBackupSupport.command(in: CommandLine.arguments) {

@@ -9,6 +9,8 @@ struct NotchControlsView: View {
     let size: CGSize
     @ObservedObject private var l10n = L10n.shared
     @AppStorage(DefaultsKey.brightnessControlEnabled) private var brightnessEnabled = false
+    @AppStorage(DefaultsKey.notchOverviewGrid) private var gridEnabled = false
+    @AppStorage(DefaultsKey.notchOverviewLevelsInTopRow) private var gridLeavesLevelsInRow = true
     @Environment(\.notchBand) private var band
 
     var body: some View {
@@ -26,18 +28,37 @@ struct NotchControlsView: View {
         if items.isEmpty {
             NotchEmptyView(symbol: "slider.horizontal.3", message: FeatureStrings.notch(l10n.language).empty)
         } else {
-            VStack(spacing: NotchLayout.rowSpacing) {
-                if layout.levelRow > 0 {
-                    NotchLevelRow(levels: belowLevels) { level($0) }
-                }
-                if layout.cardRow > 0 {
-                    NotchMusicControlsView(notch: service, height: layout.cardRow).frame(height: layout.cardRow)
-                }
-                if layout.shortcutRows > 0 {
-                    NotchRail(items: shortcuts, rows: layout.shortcutRows, itemWidth: NotchLayout.shortcutWidth,
-                              width: size.width, spacing: NotchLayout.shortcutSpacing,
-                              leastSpacing: NotchLayout.shortcutLeastSpacing, rowSpacing: layout.shortcutRowSpacing) { item in
-                        shortcut(item)
+            Group {
+                if gridEnabled {
+                    // The home grid: every tile laid out as the person chose,
+                    // the levels the top row holds excepted.
+                    NotchOverviewGridView(service: service, width: size.width,
+                                          items: NotchOverviewGrid.gridItems(controls: items, bandLevels: inBand)) { item, cell in
+                        gridTile(item, cell: cell)
+                    }
+                } else {
+                    VStack(spacing: NotchLayout.rowSpacing) {
+                        if layout.levelRow > 0 {
+                            NotchLevelRow(levels: belowLevels) { level($0) }
+                        }
+                        if layout.cardRow > 0 {
+                            NotchMusicControlsView(notch: service, height: layout.cardRow).frame(height: layout.cardRow)
+                        }
+                        if layout.shortcutRows > 0 {
+                            NotchRail(items: shortcuts, rows: layout.shortcutRows, itemWidth: NotchLayout.shortcutWidth,
+                                      width: size.width, spacing: NotchLayout.shortcutSpacing,
+                                      leastSpacing: NotchLayout.shortcutLeastSpacing, rowSpacing: layout.shortcutRowSpacing) { item in
+                                shortcut(item)
+                            }
+                        }
+                    }
+                    // The fixed layout's way into the grid: the grid opens
+                    // in edit mode so the person can size tiles at once.
+                    .contextMenu {
+                        Button("Customize Layout") {
+                            gridEnabled = true
+                            NotchOverviewEditor.shared.editing = true
+                        }
                     }
                 }
             }
@@ -47,6 +68,22 @@ struct NotchControlsView: View {
             }, trailing: {
                 NotchBandLevels(band: band, levels: bandLevels, side: .trailing) { level($0) }
             })
+        }
+    }
+
+    /// One tile of the home grid, filling the cells it spans.
+    @ViewBuilder private func gridTile(_ item: NotchControlItem, cell: CGSize) -> some View {
+        if item == .music {
+            NotchMusicControlsView(notch: service, height: cell.height)
+        } else if item.isLevel {
+            level(item)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(NotchControlSurface(cornerRadius: 16))
+        } else {
+            shortcut(item)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(NotchControlSurface(cornerRadius: 16))
         }
     }
 
@@ -422,7 +459,16 @@ struct NotchActionTile: View {
     var accent: NotchTileAccent = .selection
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.notchGridTile) private var gridCell
     var body: some View {
+        if let gridCell {
+            gridBody(gridCell)
+        } else {
+            railBody
+        }
+    }
+
+    private var railBody: some View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 17, weight: .medium))
@@ -442,6 +488,44 @@ struct NotchActionTile: View {
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 14))
+        .accessibilityLabel(title)
+        .accessibilityValue(reading ?? "")
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .help(title)
+    }
+
+    /// In a home grid the tile takes the cells' shape: a wide or short cell
+    /// sets the glyph beside the title, a tall one stacks them, larger.
+    private func gridBody(_ cell: CGSize) -> some View {
+        let wide = cell.width >= cell.height * 1.7 || cell.height < 56
+        let diameter = wide ? min(40, max(24, cell.height - 18)) : min(64, max(30, min(cell.width, cell.height) * 0.42))
+        let glyph = Image(systemName: symbol).font(.system(size: diameter * 0.42, weight: .medium))
+            .foregroundStyle(active ? accent.glyph : .white.opacity(0.85))
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: diameter, height: diameter)
+            .background(active ? accent.fill : Color.white.opacity(0.075), in: Circle())
+            .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: symbol)
+        return Button(action: action) {
+            Group {
+                if wide {
+                    HStack(spacing: 10) {
+                        glyph
+                        label.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                    }
+                    .padding(.horizontal, 10)
+                } else {
+                    VStack(spacing: 6) {
+                        glyph
+                        label.frame(maxWidth: .infinity)
+                    }
+                    .padding(6)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: active)
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(NotchButtonStyle(cornerRadius: 16))
         .accessibilityLabel(title)
         .accessibilityValue(reading ?? "")
         .accessibilityAddTraits(active ? .isSelected : [])

@@ -12,8 +12,8 @@ enum MicMuteSupport {
     /// not a microphone, and muting one would silence the very thing it is
     /// rendering or reading; a private aggregate is still listed to the
     /// process that created it, so every device list skips them by name.
-    static let ownDeviceNames: Set<String> = ["Vorssaint Mixer", "Vorssaint AirPlay", "Marvin Island Levels",
-                                              "Vorssaint Recorder"]
+    static let ownDeviceNames: Set<String> = ["Marvin Mixer", "Marvin AirPlay", "Marvin Island Levels",
+                                              "Marvin Recorder"]
 
     /// A restore bound to the old default input and its scalar elements can
     /// lack an original gain. Its historical fallback was 75 percent.

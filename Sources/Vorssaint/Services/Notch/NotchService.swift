@@ -1659,7 +1659,7 @@ final class NotchService: ObservableObject {
     func toggle() { expanded ? collapse() : open() }
 
     /// The island stays on screen, so only a manual resign takes its keyboard.
-    /// While Vorssaint stays the active app (its Settings window is open, for
+    /// While Marvin stays the active app (its Settings window is open, for
     /// example), that clears just the panel's own flag: AppKit keeps the island
     /// as its key window, typing still lands there, and a later makeKey()
     /// changes nothing, so a reopened Scratchpad gets no caret. The keyboard

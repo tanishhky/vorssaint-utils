@@ -25,7 +25,7 @@ struct AgentCodexResetSummary: Equatable {
 }
 
 /// Codex's own server, started for one short conversation at a time, answers
-/// for the account. It signs in with Codex's credentials, which Vorssaint
+/// for the account. It signs in with Codex's credentials, which Marvin
 /// never reads, and hears only the questions asked here.
 enum AgentCodexServer {
     enum Failure: Error, Equatable {

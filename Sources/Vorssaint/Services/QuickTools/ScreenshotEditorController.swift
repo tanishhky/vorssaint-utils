@@ -1769,7 +1769,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate {
             item.setData(tiff, forType: .tiff)
         }
         guard pasteboard.writeObjects([item]) else { return false }
-        pasteboard.declareVorssaintSource()
+        pasteboard.declareMarvinSource()
         return true
     }
 
@@ -1802,7 +1802,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate {
             item.setData(tiff, forType: .tiff)
         }
         guard pasteboard.writeObjects([item]) else { return false }
-        pasteboard.declareVorssaintSource()
+        pasteboard.declareMarvinSource()
         return true
     }
 

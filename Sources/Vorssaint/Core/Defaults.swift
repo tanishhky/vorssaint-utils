@@ -285,7 +285,7 @@ enum DefaultsKey {
     static let startupDidNotFinish = "startupDidNotFinish"
     static let bluetoothSleepEnabled = "bluetoothSleepEnabled"
     static let bluetoothSleepRestoreOnWake = "bluetoothSleepRestoreOnWake"
-    // Set only while Vorssaint owes a Bluetooth restore, so a Mac shut down
+    // Set only while Marvin owes a Bluetooth restore, so a Mac shut down
     // while asleep still gets it back on the next launch.
     static let bluetoothSleepRestorePending = "bluetoothSleepRestorePending"
     static let musicBlockEnabled = "musicBlockEnabled"
@@ -739,7 +739,7 @@ enum DefaultsKey {
     static let screenshotClipboardShortcutEnabled = "screenshotClipboardShortcutEnabled"
     static let screenshotClipboardShortcut = "screenshotClipboardShortcut"
     static let screenshotFreeze = "screenshotFreeze"
-    static let screenshotHideVorssaintWindows = "screenshotHideVorssaintWindows"
+    static let screenshotHideMarvinWindows = "screenshotHideVorssaintWindows"
     static let screenshotSaveFolder = "screenshotSaveFolder"
     static let screenshotSaveSubfolder = "screenshotSaveSubfolder"
     static let screenshotFileNamePattern = "screenshotFileNamePattern"
@@ -890,6 +890,22 @@ enum DefaultsKey {
     static let notchScratchpadControlHidden = "notchScratchpadControlHidden"
     static let notchKeyboardLightControlHidden = "notchKeyboardLightControlHidden"
     static let notchControlOrder = "notchControlOrder"
+    // The home page as a grid: on/off, its columns, row height, gap, packing,
+    // whether the levels leave the top row, the rows shown before it scrolls,
+    // and each tile's span ("music:4x2,timer:2x1").
+    static let notchOverviewGrid = "notchOverviewGrid"
+    static let notchOverviewColumns = "notchOverviewColumns"
+    static let notchOverviewRowHeight = "notchOverviewRowHeight"
+    static let notchOverviewSpacing = "notchOverviewSpacing"
+    static let notchOverviewDense = "notchOverviewDense"
+    static let notchOverviewLevelsInTopRow = "notchOverviewLevelsInTopRow"
+    static let notchOverviewMaxRows = "notchOverviewMaxRows"
+    static let notchOverviewSpans = "notchOverviewSpans"
+    /// Whether scripts and agents may drive the running app through
+    /// `marvin` / the control notifications. The config file always applies.
+    static let marvinControlEnabled = "marvinControlEnabled"
+    /// Keeps config.json in step with every change made in the app.
+    static let marvinConfigSyncEnabled = "marvinConfigSyncEnabled"
     static let notchSize = "notchSize"
     static let notchOutlineEnabled = "notchOutlineEnabled"
     static let notchHideMenuBarGap = "notchHideMenuBarGap"
@@ -941,6 +957,7 @@ enum DefaultsKey {
     static let notchLyricsEnabled = "notchLyricsEnabled"
     static let notchLyricsOnline = "notchLyricsOnline"
     static let marvinProfileApplied = "marvinProfileApplied_v1"
+    static let marvinOverviewGridApplied = "marvinOverviewGridApplied_v1"
     static let notchBrowserCovers = "notchBrowserCovers"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
@@ -1206,7 +1223,7 @@ enum KeepAwakeActiveIcon: String, CaseIterable, Identifiable {
 
     func title(_ strings: Strings) -> String {
         switch self {
-        case .vorssaint: return strings.keepAwakeActiveIconVorssaint
+        case .vorssaint: return strings.keepAwakeActiveIconMarvin
         case .coffee: return strings.keepAwakeActiveIconCoffee
         case .eye: return strings.keepAwakeActiveIconEye
         case .moon: return strings.keepAwakeActiveIconMoon
@@ -1538,6 +1555,16 @@ enum Defaults {
         DefaultsKey.notchScratchpadControlHidden: false,
         DefaultsKey.notchKeyboardLightControlHidden: false,
         DefaultsKey.notchControlOrder: "",
+        DefaultsKey.notchOverviewGrid: false,
+        DefaultsKey.notchOverviewColumns: NotchOverviewGrid.defaultColumns,
+        DefaultsKey.notchOverviewRowHeight: NotchOverviewGrid.defaultRowHeight,
+        DefaultsKey.notchOverviewSpacing: NotchOverviewGrid.defaultSpacing,
+        DefaultsKey.notchOverviewDense: false,
+        DefaultsKey.notchOverviewLevelsInTopRow: true,
+        DefaultsKey.notchOverviewMaxRows: 0,
+        DefaultsKey.notchOverviewSpans: "",
+        DefaultsKey.marvinControlEnabled: true,
+        DefaultsKey.marvinConfigSyncEnabled: true,
         DefaultsKey.notchSize: NotchSize.spacious.rawValue,
         DefaultsKey.notchOutlineEnabled: false,
         DefaultsKey.notchHideMenuBarGap: false,
@@ -2030,7 +2057,7 @@ enum Defaults {
         DefaultsKey.screenshotClipboardShortcutEnabled: false,
         DefaultsKey.screenshotClipboardShortcut: GlobalShortcut.screenshotClipboardDefault.storageValue,
         DefaultsKey.screenshotFreeze: true,
-        DefaultsKey.screenshotHideVorssaintWindows: true,
+        DefaultsKey.screenshotHideMarvinWindows: true,
         DefaultsKey.screenshotSaveFolder: "",
         DefaultsKey.screenshotSaveSubfolder: "",
         DefaultsKey.screenshotFileNamePattern: "",
@@ -2169,6 +2196,7 @@ enum Defaults {
         hideScratchpadControlOnce(in: defaults)
         hideKeyboardLightControlOnce(in: defaults)
         applyMarvinProfileOnce(in: defaults)
+        turnOnOverviewGridOnce(in: defaults)
         // The "all apps" output choice now lasts one session; a saved one
         // would move apps that chose their own output after every launch.
         defaults.removeObject(forKey: DefaultsKey.mixerUniversalOutputDevice)
@@ -2276,14 +2304,16 @@ enum Defaults {
         defaults.set(hidden.joined(separator: ","), forKey: DefaultsKey.notchHiddenControls)
     }
 
-    /// Features this build turns off, once, on an install that has finished
-    /// onboarding: each one sends data off the Mac or duplicates a tool used
-    /// elsewhere. Every one stays on the Features page to turn back on.
-    static let marvinProfileOff: [AppFeature] = [.cleaner, .homebrew, .textSnippets, .notchLyrics]
-
-    /// Features this build turns on, once, for the same install.
+    /// The only features this build turns on, once, on an install that has
+    /// finished onboarding. Everything else in the catalog (including the
+    /// stock app's own install-by-default list) is turned off instead of
+    /// left at its factory default, so this is an allow-list, not a patch
+    /// on top of one. `.notch` is included deliberately: it is the Dynamic
+    /// Island shell the two notch extensions below live inside, and neither
+    /// shows anything if the shell itself is off. Every one stays on the
+    /// Features page to turn back on by hand.
     static let marvinProfileOn: [AppFeature] = [
-        .commandBar, .clipboardHistory, .uninstaller, .notchNotifications, .notchAgents,
+        .commandBar, .clipboardHistory, .uninstaller, .notch, .notchNotifications, .notchAgents,
         .keepAwake, .windowLayout, .mediaTools, .audioPriority,
         .monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork, .monitorDisk, .monitorPower,
     ]
@@ -2295,17 +2325,47 @@ enum Defaults {
         guard !defaults.bool(forKey: DefaultsKey.marvinProfileApplied),
               defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
         defaults.set(true, forKey: DefaultsKey.marvinProfileApplied)
-        for feature in marvinProfileOff { defaults.set(false, forKey: feature.availabilityKey) }
-        for feature in marvinProfileOn { defaults.set(true, forKey: feature.availabilityKey) }
-        // Window snapping on, and nothing uploaded or looked up online unasked:
-        // no temporary share links for captures, no online lyrics lookups.
-        defaults.set(true, forKey: DefaultsKey.windowEdgeSnapEnabled)
-        defaults.set(false, forKey: DefaultsKey.screenshotSharingEnabled)
-        defaults.set(false, forKey: DefaultsKey.recorderSharingEnabled)
-        defaults.set(false, forKey: DefaultsKey.notchLyricsOnline)
+        let allowed = Set(marvinProfileOn)
+        for feature in AppFeature.allCases {
+            defaults.set(allowed.contains(feature), forKey: feature.availabilityKey)
+        }
+        for (key, value) in marvinProfileSettings {
+            defaults.set(value, forKey: key)
+        }
         if defaults.object(forKey: DefaultsKey.notchHeadphonesEnabled) == nil {
             defaults.set(true, forKey: DefaultsKey.notchHeadphonesEnabled)
         }
+    }
+
+    /// Window snapping on, and nothing uploaded or looked up online unasked:
+    /// no temporary share links for captures, no online lyrics lookups.
+    static let marvinProfileSettings: [String: Any] = [
+        DefaultsKey.windowEdgeSnapEnabled: true,
+        DefaultsKey.screenshotSharingEnabled: false,
+        DefaultsKey.recorderSharingEnabled: false,
+        DefaultsKey.notchLyricsOnline: false,
+    ]
+
+    /// The same profile as a config document, for `marvin profile apply`:
+    /// the running app then turns each feature on or off through its own
+    /// switch instead of only rewriting the preference.
+    static func marvinProfileDocument() -> [String: Any] {
+        let allowed = Set(marvinProfileOn)
+        var features: [String: Any] = [:]
+        for feature in AppFeature.allCases { features[feature.rawValue] = allowed.contains(feature) }
+        return [MarvinConfigSupport.featuresKey: features,
+                MarvinConfigSupport.settingsKey: marvinProfileSettings.merging(
+                    [DefaultsKey.notchHeadphonesEnabled: true]) { current, _ in current }]
+    }
+
+    /// The island's home page moves to the resizable grid once, on a Marvin
+    /// install that has finished onboarding. Turning it off afterwards (the
+    /// Edit Layout menu, the config file or `marvin grid off`) sticks.
+    static func turnOnOverviewGridOnce(in defaults: UserDefaults) {
+        guard !defaults.bool(forKey: DefaultsKey.marvinOverviewGridApplied),
+              defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
+        defaults.set(true, forKey: DefaultsKey.marvinOverviewGridApplied)
+        defaults.set(true, forKey: DefaultsKey.notchOverviewGrid)
     }
 
     /// The keyboard light level joined the hidden controls the same way, and
@@ -2681,14 +2741,14 @@ enum Defaults {
     }
 
     /// A typed symbol name without the spaces around it; empty keeps the
-    /// Vorssaint glyph. Whether this Mac has the symbol is left to the menu
+    /// Marvin glyph. Whether this Mac has the symbol is left to the menu
     /// bar drawing, since a backup can carry a name from a newer macOS.
     static func sanitizedMenuBarIconSymbol(_ rawValue: String?) -> String {
         rawValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     /// What the menu bar icon field saves as it is typed: a name this Mac has
-    /// a symbol for, nothing for the Vorssaint icon, and otherwise the name
+    /// a symbol for, nothing for the Marvin icon, and otherwise the name
     /// the field opened with, so a typo never leaves a valid half behind.
     static func menuBarIconSymbolToSave(typed: String?, opening: String,
                                         exists: (String) -> Bool) -> String {
@@ -2696,7 +2756,7 @@ enum Defaults {
         return name.isEmpty || exists(name) ? name : opening
     }
 
-    /// The symbols the menu bar icon gallery offers after the Vorssaint icon:
+    /// The symbols the menu bar icon gallery offers after the Marvin icon:
     /// solid shapes that still read at menu bar size, all present on macOS 14
     /// (some under older names, which later versions still accept). Keep
     /// Awake's symbols stay out, so an active session still stands out.

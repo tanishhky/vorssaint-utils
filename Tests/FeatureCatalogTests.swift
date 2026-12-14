@@ -604,14 +604,15 @@ enum FeatureCatalogTests {
             marvinDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
             marvinDefaults.set(true, forKey: DefaultsKey.screenshotSharingEnabled)
             Defaults.applyMarvinProfileOnce(in: marvinDefaults)
-            suite.expect(Defaults.marvinProfileOff.allSatisfy {
-                        marvinDefaults.object(forKey: $0.availabilityKey) as? Bool == false
+            suite.expect(AppFeature.allCases.allSatisfy { feature in
+                        Defaults.marvinProfileOn.contains(feature)
+                            ? marvinDefaults.bool(forKey: feature.availabilityKey)
+                            : marvinDefaults.object(forKey: feature.availabilityKey) as? Bool == false
                     }
-                    && Defaults.marvinProfileOn.allSatisfy { marvinDefaults.bool(forKey: $0.availabilityKey) }
                     && !marvinDefaults.bool(forKey: DefaultsKey.screenshotSharingEnabled)
                     && !marvinDefaults.bool(forKey: DefaultsKey.recorderSharingEnabled)
                     && marvinDefaults.bool(forKey: DefaultsKey.windowEdgeSnapEnabled),
-                   "an onboarded install gets the feature profile and no capture uploads")
+                   "an onboarded install gets only the allow-listed features, everything else off, and no capture uploads")
             marvinDefaults.set(true, forKey: AppFeature.cleaner.availabilityKey)
             Defaults.applyMarvinProfileOnce(in: marvinDefaults)
             suite.expect(marvinDefaults.bool(forKey: AppFeature.cleaner.availabilityKey),

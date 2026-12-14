@@ -9,7 +9,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Marvin</string>
 	<key>CFBundleExecutable</key>
-	<string>Vorssaint</string>
+	<string>Marvin</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
@@ -53,6 +53,12 @@
 			<string>com.vorssaint.utils.finder-new-file</string>
 			<key>CFBundleURLSchemes</key>
 			<array><string>vorssaint-new-file</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.vorssaint.utils.marvin-control</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>marvin</string></array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>

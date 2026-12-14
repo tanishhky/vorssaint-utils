@@ -248,7 +248,7 @@ enum FinderNewFileSender {
               let token = event.attributeDescriptor(forKeyword: AEKeyword(keySenderAuditTokenAttr))?.data,
               token.count == 32,
               let plugIns = Bundle.main.builtInPlugInsURL else { return false }
-        let extensionURL = plugIns.appendingPathComponent("VorssaintFinderNewFile.appex", isDirectory: true)
+        let extensionURL = plugIns.appendingPathComponent("MarvinFinderNewFile.appex", isDirectory: true)
         let flags = SecCSFlags(rawValue: 0)
         var expected: SecStaticCode?
         guard SecStaticCodeCreateWithPath(extensionURL as CFURL, flags, &expected) == errSecSuccess,

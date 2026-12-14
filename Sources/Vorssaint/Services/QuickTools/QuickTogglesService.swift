@@ -151,7 +151,7 @@ final class QuickTogglesService: ObservableObject {
     }
 
     /// Soft quit only: `terminate()`, never `forceTerminate()`, so unsaved
-    /// document sheets still appear. Finder, Phone, Vorssaint, any app the user
+    /// document sheets still appear. Finder, Phone, Marvin, any app the user
     /// listed as an exception and `keepingPID` are left alone.
     func quitAllApps(keepingPID: pid_t?) {
         guard quitAppsAvailable, beginRun(.quitAllApps) else { return }

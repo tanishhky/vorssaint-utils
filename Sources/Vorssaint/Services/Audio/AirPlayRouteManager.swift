@@ -9,7 +9,7 @@ import CoreMedia
 import Foundation
 import ObjectiveC
 
-/// Bridges macOS native AirPlay output routing into Vorssaint.
+/// Bridges macOS native AirPlay output routing into Marvin.
 ///
 /// Discovers and connects AirPlay devices using the system's trusted routing
 /// stack (`AVOutputContext` / `AVRoutePickerView`), bypassing Core Audio HAL's
@@ -17,7 +17,7 @@ import ObjectiveC
 final class AirPlayRouteManager: NSObject, ObservableObject {
     static let shared = AirPlayRouteManager()
 
-    /// Virtual UID used by Vorssaint to represent an AirPlay output route.
+    /// Virtual UID used by Marvin to represent an AirPlay output route.
     static let airPlaySentinelUID = "vorssaint.output.airplay"
 
     @Published private(set) var isAvailable: Bool = false
@@ -25,7 +25,7 @@ final class AirPlayRouteManager: NSObject, ObservableObject {
     @Published private(set) var activeSpeakerName: String?
     /// Main thread. Static so the panel's dismissal check can read it
     /// without creating the manager, which loads the private routing stack:
-    /// a Vorssaint without the mixer must not pay for AirPlay at all.
+    /// a Marvin without the mixer must not pay for AirPlay at all.
     private(set) static var isPresentingPicker = false
 
     /// What the mixer's device refresh needs, readable from its HAL queue

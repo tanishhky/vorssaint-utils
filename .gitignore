@@ -10,12 +10,14 @@ dist/
 *.cer
 *.p8
 *.key
+# The Keynote template is a document, not a signing key.
+!Resources/FinderNewFileTemplates/Blank.key
 *.mobileprovision
 *.keychain-db
 
-# Local-only working notes
-AGENTS.md
-CLAUDE.md
+# Local-only working notes (Marvin's AGENTS.md and CLAUDE.md at the root are tracked)
+/*/**/AGENTS.md
+/*/**/CLAUDE.md
 
 # macOS noise
 .DS_Store

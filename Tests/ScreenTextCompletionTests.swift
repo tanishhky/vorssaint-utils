@@ -72,7 +72,7 @@ enum ScreenTextCompletionTests {
         var acceptsWrite = true
         func write(_ value: String) { self.value = value; changeCount += 1 }
         func clearContents() { write("") }
-        func declareVorssaintSource() {}
+        func declareMarvinSource() {}
         func setString(_ value: String, forType: PasteboardType) -> Bool {
             guard acceptsWrite else { return false }
             write(value)
