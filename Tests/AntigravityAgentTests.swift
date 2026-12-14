@@ -15,6 +15,8 @@ enum AntigravityAgentTests {
     }
 
     private static func serverParsing(_ suite: TestSuite) {
+        suite.expect(AgentAntigravityServer.appIdentifiers.contains("com.google.antigravity-ide"),
+                     "Antigravity IDE's bundle id (com.google.antigravity-ide) is looked up for the agent mark")
         let v1525 = AgentAntigravityServer.parseVersion("1.5.25")
         let v1111 = AgentAntigravityServer.parseVersion("agy 1.1.11 (abc)")
         suite.expect(v1525?.0 == 1 && v1525?.1 == 5 && v1525?.2 == 25

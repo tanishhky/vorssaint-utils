@@ -22,7 +22,10 @@ enum AgentAntigravityServer {
     static let backgroundFreshness: TimeInterval = 5 * 60
     static let retryAfter: TimeInterval = 5 * 60
     static let settledRetry: TimeInterval = 30 * 60
-    static let appIdentifiers = ["com.google.antigravity", "com.google.antigravity.ide"]
+    /// Antigravity 2 (cask `antigravity`), then Antigravity IDE (cask
+    /// `antigravity-ide`, whose bundle id has a hyphen). Matched exactly, so
+    /// an id missing here leaves the agent without its mark.
+    static let appIdentifiers = ["com.google.antigravity", "com.google.antigravity-ide", "com.google.antigravity.ide"]
 
     private static let maximumVersionOutputBytes = 64 << 10
     private static let maximumUsageOutputBytes = 512 << 10
