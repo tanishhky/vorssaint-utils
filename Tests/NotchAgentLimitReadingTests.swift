@@ -119,6 +119,20 @@ enum NotchAgentLimitReadingTests {
                      "the Spending card names the week and the month beside today: \(others)")
         suite.expect(!NotchAgentSupport.otherPeriods(.month, snapshot: snapshot, text: text).contains(text.period(.month)),
                      "the chosen period is not repeated in the footer")
+
+        let olderRecord = AgentUsageRecord(provider: .claude, date: now.addingTimeInterval(-45 * 86_400),
+                                           model: "claude-opus-5-5", project: "p", session: "s",
+                                           tokens: AgentTokens(output: 500), cost: 9, savings: 0)
+        let withOlderHistory = AgentUsageSummary.snapshot(records: records + [olderRecord], limits: [:], live: [], plans: [:],
+                                                          providers: [.claude], now: now, calendar: calendar)
+        let activityMonth = NotchAgentSupport.activityMonth(withOlderHistory, text: text)
+        suite.expect(withOlderHistory.historyTotal.cost == 13
+                        && activityMonth.reading == text.tokens(AgentFormat.tokens(200)) + " · " + AgentFormat.cost(4)
+                        && !activityMonth.partial,
+                     "Activity month summary includes 30-day tokens and dollars and excludes older history")
+        suite.expect(NotchAgentSupport.height(of: [NotchAgentTile(card: .activity, provider: nil)]) == NotchAgentSupport.activityHeight
+                        && NotchAgentSupport.height(of: [NotchAgentTile(card: .trend, provider: nil)]) == NotchAgentSupport.chartHeight,
+                     "Activity uses its taller row height while Trend keeps chartHeight")
     }
 
     @MainActor private static func costReadings(_ suite: TestSuite, in window: NSWindow) {
@@ -193,6 +207,9 @@ enum NotchAgentLimitReadingTests {
         let day = today.formatted(.dateTime.day().month(.abbreviated).locale(locale))
         suite.expect(announces(activity, minimum) && announces(activity, day + " · " + AgentFormat.cost(2)),
                      "Activity announces the map's minimum while keeping its fully priced busiest day exact")
+        let expectedMonth = text.tokens(AgentFormat.tokens(200)) + " · " + AgentFormat.cost(3.25, partial: true) + " · " + text.partialCostNote
+        suite.expect(announces(activity, text.month) && announces(activity, expectedMonth),
+                     "Activity announces 30-day tokens and partial dollar cost at the bottom")
         let tokens = text.tokens(AgentFormat.tokens(100))
         let missingToday = CursorTranscriptActivity(project: metered.project,
                                                     minutes: IndexSet(integer: Int(today.timeIntervalSince1970 / 60)))

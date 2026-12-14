@@ -309,6 +309,7 @@ enum NotchAgentSupport {
     static let spacing: CGFloat = 10
     static let cardHeight: CGFloat = 96
     static let chartHeight: CGFloat = 118
+    static let activityHeight: CGFloat = 132
     /// An account card also says when it was checked, and the Resets card
     /// beside account cards names the account its resets belong to.
     static let accountCardHeight: CGFloat = 116
@@ -368,6 +369,7 @@ enum NotchAgentSupport {
     }
 
     static func height(of row: [NotchAgentTile]) -> CGFloat {
+        if row.contains(where: { $0.card == .activity }) { return activityHeight }
         if row.contains(where: \.card.fullWidth) { return chartHeight }
         let base = row.contains { $0.accountID != nil || $0.namesDefaultAccount } ? accountCardHeight : cardHeight
         guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return base }
@@ -412,6 +414,14 @@ enum NotchAgentSupport {
         AgentPeriod.allCases.filter { $0 != chosen }
             .map { text.period($0) + " " + AgentFormat.cost(snapshot, for: $0) }
             .joined(separator: " · ")
+    }
+
+    /// Thirty days of tokens and API value for the Activity card's bottom row.
+    static func activityMonth(_ snapshot: AgentUsageSnapshot, text: NotchAgentStrings,
+                              locale: Locale = .autoupdatingCurrent) -> (reading: String, partial: Bool) {
+        let tokens = text.tokens(AgentFormat.tokens(snapshot.usage(.month).total.tokens.total, locale: locale))
+        let cost = AgentFormat.cost(snapshot, for: .month, locale: locale)
+        return (tokens + " · " + cost, snapshot.hasPartialCost(.month))
     }
 
     static func contentHeight(_ rows: [[NotchAgentTile]]) -> CGFloat {

@@ -989,8 +989,9 @@ private struct NotchAgentActivityCard: View {
         }
     }
 
-    /// The total for the whole map, its active days and its busiest day; a
-    /// hovered day takes the place of the busiest one.
+    /// The total for the whole map, its active days, its busiest day and its
+    /// last thirty days in tokens and dollars; a hovered day takes the place
+    /// of the busiest one.
     private func figures(total: AgentTotals, byCost: Bool) -> some View {
         let activeDays = snapshot.days.lazy.filter(hasActivity).count
         let busiest = snapshot.days.lazy.filter { $0.total.requests > 0 }
@@ -998,6 +999,7 @@ private struct NotchAgentActivityCard: View {
         let pointed = hovered.flatMap { date in snapshot.days.first { $0.start == date } }
         let partial = byCost && total.hasPartialCost
         let amount = value(total, byCost: byCost, partial: partial)
+        let month = NotchAgentSupport.activityMonth(snapshot, text: text)
         return VStack(alignment: .leading, spacing: 2) {
             Text(amount)
                 .font(.system(size: 17, weight: .medium, design: .rounded))
@@ -1015,6 +1017,7 @@ private struct NotchAgentActivityCard: View {
                 figure(pointed == nil ? text.busiestDay : day.start.formatted(.dateTime.weekday(.wide).locale(locale)),
                        date + " · " + value(day.total, byCost: byCost, partial: dayPartial), partial: dayPartial)
             }
+            figure(text.month, month.reading, partial: month.partial)
         }
     }
 
