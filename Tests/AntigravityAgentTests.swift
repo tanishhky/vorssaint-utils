@@ -238,7 +238,21 @@ enum AntigravityAgentTests {
         let unpricedOrch = AgentPricing.cost(AgentBillable(tokens: AgentTokens(input: 1000, output: 100)),
                                              model: "orchestrator-fast")
         suite.expect(unpricedPreview.cost == nil && unpricedExp.cost == nil && unpricedOrch.cost == nil,
-                     "unpriced preview, experimental and orchestrator variants do not inherit sibling rates")
+                     "unpriced preview, experimental and unknown orchestrator variants do not inherit sibling rates")
+
+        let orchestratorTokens = AgentBillable(tokens: AgentTokens(input: 1_000_000, cacheRead: 2_000_000, output: 100_000))
+        let orchestrator = AgentPricing.cost(orchestratorTokens, model: AntigravityReader.normalizeModel("Orchestrator (Carbon)"))
+        let hydrogen = AgentPricing.cost(orchestratorTokens, model: "gemini-4-hydrogen")
+        let carbon = AgentPricing.cost(orchestratorTokens, model: "gemini-4-carbon")
+        suite.expect(orchestrator.cost != nil && orchestrator.cost == hydrogen.cost && (hydrogen.cost ?? 0) < (carbon.cost ?? 0),
+                     "Orchestrator (Carbon) is priced at the Hydrogen floor, below its Carbon planner")
+
+        var totals = AgentTotals()
+        totals.add(AgentUsageRecord(provider: .antigravity, date: Date(), model: "orchestrator-carbon", project: "p",
+                                    session: "s", requests: 1, tokens: orchestratorTokens.tokens,
+                                    cost: orchestrator.cost, savings: 0))
+        suite.expect(totals.unpriced == 0 && totals.floorPriced == 1 && totals.hasPartialCost && totals.cost > 0,
+                     "a floor-priced response counts in dollars but marks the total as a minimum")
 
         var unmeasured = AgentBillable(tokens: AgentTokens(input: 1000, output: 100))
         unmeasured.unmeasured = true

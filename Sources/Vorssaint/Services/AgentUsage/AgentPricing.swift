@@ -269,6 +269,20 @@ enum AgentPricing {
         return id
     }
 
+    /// Antigravity's Orchestrator ("Orchestrator (Carbon)") splits one
+    /// conversation between the planner its label names and an executor,
+    /// Gemini 4 Hydrogen unless changed, and its logs record neither the
+    /// split nor the executor. Hydrogen is the cheapest model either role can
+    /// run (planners: Neon, Carbon, Argon, Opus 5.5; executors: Hydrogen,
+    /// Neon, Sonnet 5.5), so pricing every token at its rate gives a floor:
+    /// the figure can only understate the API value, and totals that include
+    /// it read "at least".
+    static let orchestratorPrefix = "orchestrator-"
+    static let orchestratorFloorModel = "gemini-4-hydrogen"
+
+    /// Whether a priced record's cost is only the Orchestrator floor.
+    static func isFloorPriced(_ model: String) -> Bool { model.hasPrefix(orchestratorPrefix) }
+
     /// Words that make a variant a model of its own, with its own price.
     static let siblings = ["mini", "nano", "pro", "lite", "research", "search", "audio", "realtime",
                            "transcribe", "tts", "cyber", "image", "law", "preview", "experimental"]
@@ -278,6 +292,12 @@ enum AgentPricing {
     /// never inherits the price of the version it extends.
     static func price(for model: String, in list: AgentPriceList = AgentPricing.list) -> AgentPrice? {
         let id = normalized(model)
+        if id.hasPrefix(orchestratorPrefix) {
+            // Only a planner the list prices names a real Orchestrator.
+            let planner = "gemini-4-" + id.dropFirst(orchestratorPrefix.count)
+            guard price(for: planner, in: list) != nil else { return nil }
+            return price(for: orchestratorFloorModel, in: list)
+        }
         let table = id.hasPrefix("claude-") ? list.claude : list.codex
         guard let match = table.filter({ matches(id, family: $0.id) })
             .max(by: { $0.id.count < $1.id.count }) else { return nil }

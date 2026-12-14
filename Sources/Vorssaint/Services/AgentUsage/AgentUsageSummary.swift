@@ -23,16 +23,24 @@ struct AgentTotals: Equatable {
     var requests = 0
     /// Responses from a model without a known price, left out of `cost`.
     var unpriced = 0
+    /// Responses in `cost` at a floor rate (`AgentPricing.isFloorPriced`):
+    /// priced, so cards still compare dollars, but the total is a minimum.
+    var floorPriced = 0
     /// A Cursor reply in this total's scope had no usable counters.
     var includesUnmeteredCursorActivity = false
 
-    var hasPartialCost: Bool { unpriced > 0 || includesUnmeteredCursorActivity }
+    var hasPartialCost: Bool { unpriced > 0 || floorPriced > 0 || includesUnmeteredCursorActivity }
 
     mutating func add(_ record: AgentUsageRecord) {
         tokens += record.tokens
         requests += max(0, record.requests)
         savings += record.savings
-        if let price = record.cost { cost += price } else { unpriced += 1 }
+        if let price = record.cost {
+            cost += price
+            if AgentPricing.isFloorPriced(record.model) { floorPriced += 1 }
+        } else {
+            unpriced += 1
+        }
     }
 
     static func += (lhs: inout AgentTotals, rhs: AgentTotals) {
@@ -41,6 +49,7 @@ struct AgentTotals: Equatable {
         lhs.savings += rhs.savings
         lhs.requests += rhs.requests
         lhs.unpriced += rhs.unpriced
+        lhs.floorPriced += rhs.floorPriced
         lhs.includesUnmeteredCursorActivity = lhs.includesUnmeteredCursorActivity || rhs.includesUnmeteredCursorActivity
     }
 
@@ -472,6 +481,7 @@ final class AgentUsageSummaryCache {
             delta.savings -= previous.savings
             delta.requests -= previous.requests
             delta.unpriced -= previous.cost == nil ? 1 : 0
+            delta.floorPriced -= previous.cost != nil && AgentPricing.isFloorPriced(previous.model) ? 1 : 0
         }
         history!.days[day].byProvider[record.provider, default: AgentTotals()] += delta
         if day == starts.count - 1, let hour = AgentUsageSummary.index(of: record.date, in: hourStarts) {
