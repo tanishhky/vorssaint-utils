@@ -958,7 +958,7 @@ enum DefaultsKey {
     static let notchLyricsOnline = "notchLyricsOnline"
     static let marvinProfileApplied = "marvinProfileApplied_v1"
     static let marvinOverviewGridApplied = "marvinOverviewGridApplied_v1"
-    static let marvinFileScopesSeeded = "marvinFileScopesSeeded_v1"
+    static let marvinFileScopesSeeded = "marvinFileScopesSeeded_v2"
     static let notchBrowserCovers = "notchBrowserCovers"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
@@ -2176,6 +2176,7 @@ enum Defaults {
         migrateSwitcherPreviewSize(in: defaults)
         migrateSwitcherPreviewExcludedApps(in: defaults)
         migrateNotchWatchAvailability(in: defaults)
+        seedMarvinFileScopesOnce(in: defaults)
         defaults.register(defaults: registeredDefaults)
         defaults.register(defaults: AppFeature.availabilityDefaults)
         activateBetaChannelIfRunningBeta(in: defaults)
@@ -2198,7 +2199,6 @@ enum Defaults {
         hideKeyboardLightControlOnce(in: defaults)
         applyMarvinProfileOnce(in: defaults)
         turnOnOverviewGridOnce(in: defaults)
-        seedMarvinFileScopesOnce(in: defaults)
         // The "all apps" output choice now lasts one session; a saved one
         // would move apps that chose their own output after every launch.
         defaults.removeObject(forKey: DefaultsKey.mixerUniversalOutputDevice)
@@ -2371,12 +2371,16 @@ enum Defaults {
     }
 
     /// Gives Marvin's command bar the home folder to search once, after
-    /// onboarding, unless a scope list was already chosen or cleared.
-    static func seedMarvinFileScopesOnce(in defaults: UserDefaults) {
-        guard !defaults.bool(forKey: DefaultsKey.marvinFileScopesSeeded),
-              defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
+    /// onboarding, unless a scope list was already saved in persistent preferences.
+    static func seedMarvinFileScopesOnce(in defaults: UserDefaults,
+                                         domainName: String? = Bundle.main.bundleIdentifier) {
+        defaults.removeObject(forKey: "marvinFileScopesSeeded_v1")
+        guard let domainName else { return }
+        let saved = defaults.persistentDomain(forName: domainName) ?? [:]
+        guard saved[DefaultsKey.marvinFileScopesSeeded] == nil,
+              saved[DefaultsKey.hasOnboarded] as? Bool == true else { return }
         defaults.set(true, forKey: DefaultsKey.marvinFileScopesSeeded)
-        if defaults.object(forKey: DefaultsKey.commandBarFileScopes) == nil {
+        if saved[DefaultsKey.commandBarFileScopes] == nil {
             defaults.set("~", forKey: DefaultsKey.commandBarFileScopes)
         }
     }

@@ -284,25 +284,27 @@ enum MarvinControlTests {
         let scopeDomain = "com.vorssaint.tests.marvin-file-scopes." + UUID().uuidString
         let scopeDefaults = UserDefaults(suiteName: scopeDomain)!
         defer { scopeDefaults.removePersistentDomain(forName: scopeDomain) }
+        scopeDefaults.register(defaults: Defaults.registeredDefaults)
         scopeDefaults.set(false, forKey: DefaultsKey.hasOnboarded)
-        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
-        suite.expect(scopeDefaults.object(forKey: DefaultsKey.commandBarFileScopes) == nil,
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults, domainName: scopeDomain)
+        suite.expect(scopeDefaults.persistentDomain(forName: scopeDomain)?[DefaultsKey.commandBarFileScopes] == nil,
                      "file scopes wait until onboarding is done")
         scopeDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
-        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults, domainName: scopeDomain)
         suite.expect(scopeDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "~",
-                     "an onboarded Marvin seeds the home folder once for file search")
+                     "an onboarded Marvin seeds the home folder once even when registered defaults are present")
         scopeDefaults.set("", forKey: DefaultsKey.commandBarFileScopes)
-        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults, domainName: scopeDomain)
         suite.expect(scopeDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "",
                      "clearing file scopes afterwards sticks")
 
         let presetDomain = "com.vorssaint.tests.marvin-file-scopes-preset." + UUID().uuidString
         let presetDefaults = UserDefaults(suiteName: presetDomain)!
         defer { presetDefaults.removePersistentDomain(forName: presetDomain) }
+        presetDefaults.register(defaults: Defaults.registeredDefaults)
         presetDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
         presetDefaults.set("", forKey: DefaultsKey.commandBarFileScopes)
-        Defaults.seedMarvinFileScopesOnce(in: presetDefaults)
+        Defaults.seedMarvinFileScopesOnce(in: presetDefaults, domainName: presetDomain)
         suite.expect(presetDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "",
                      "a saved empty file scope list is never overwritten")
     }
