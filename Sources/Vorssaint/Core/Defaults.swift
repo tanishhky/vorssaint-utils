@@ -958,6 +958,7 @@ enum DefaultsKey {
     static let notchLyricsOnline = "notchLyricsOnline"
     static let marvinProfileApplied = "marvinProfileApplied_v1"
     static let marvinOverviewGridApplied = "marvinOverviewGridApplied_v1"
+    static let marvinFileScopesSeeded = "marvinFileScopesSeeded_v1"
     static let notchBrowserCovers = "notchBrowserCovers"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
@@ -2197,6 +2198,7 @@ enum Defaults {
         hideKeyboardLightControlOnce(in: defaults)
         applyMarvinProfileOnce(in: defaults)
         turnOnOverviewGridOnce(in: defaults)
+        seedMarvinFileScopesOnce(in: defaults)
         // The "all apps" output choice now lasts one session; a saved one
         // would move apps that chose their own output after every launch.
         defaults.removeObject(forKey: DefaultsKey.mixerUniversalOutputDevice)
@@ -2366,6 +2368,17 @@ enum Defaults {
               defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
         defaults.set(true, forKey: DefaultsKey.marvinOverviewGridApplied)
         defaults.set(true, forKey: DefaultsKey.notchOverviewGrid)
+    }
+
+    /// Gives Marvin's command bar the home folder to search once, after
+    /// onboarding, unless a scope list was already chosen or cleared.
+    static func seedMarvinFileScopesOnce(in defaults: UserDefaults) {
+        guard !defaults.bool(forKey: DefaultsKey.marvinFileScopesSeeded),
+              defaults.bool(forKey: DefaultsKey.hasOnboarded) else { return }
+        defaults.set(true, forKey: DefaultsKey.marvinFileScopesSeeded)
+        if defaults.object(forKey: DefaultsKey.commandBarFileScopes) == nil {
+            defaults.set("~", forKey: DefaultsKey.commandBarFileScopes)
+        }
     }
 
     /// The keyboard light level joined the hidden controls the same way, and

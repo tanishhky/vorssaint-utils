@@ -132,7 +132,14 @@ final class CommandBarFileSearch {
             let thorough = self.search(expression: expression,
                                        scopes: scopes,
                                        cancellationGeneration: runCancellationGeneration)
-            let merged = CommandBarFileSearchSupport.merged(quickPaths, self.filtered(thorough, patterns: patterns))
+            var merged = CommandBarFileSearchSupport.merged(quickPaths, self.filtered(thorough, patterns: patterns))
+            if merged.isEmpty, self.isCurrent(runCancellationGeneration),
+               let fuzzy = CommandBarFileSearchSupport.fuzzyExpression(for: query) {
+                let rescued = self.search(expression: fuzzy,
+                                          scopes: scopes,
+                                          cancellationGeneration: runCancellationGeneration)
+                merged = self.filtered(rescued, patterns: patterns)
+            }
             self.publish(Array(merged.prefix(CommandBarFileSearchSupport.resultLimit)), for: query,
                          generation: runGeneration, cancellationGeneration: runCancellationGeneration,
                          finished: true)

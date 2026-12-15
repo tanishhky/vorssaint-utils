@@ -18,6 +18,7 @@ enum CommandBarFileSearchSupport {
     /// already ran this one.
     static let shippedIgnores = [
         "node_modules", ".git", "DerivedData", "Pods", ".build", "vendor",
+        "site-packages", "__pycache__",
     ]
 
     /// Below this a filename search says almost nothing and Spotlight is asked
@@ -60,6 +61,32 @@ enum CommandBarFileSearchSupport {
         else { return nil }
         let clauses = words.map { "kMDItemFSName == \"\(escaped($0))*\"cdw" }
         return clauses.joined(separator: " && ")
+    }
+
+    /// Stem fallback when exact prefix and substring passes return nothing:
+    /// splits on word punctuation so a hyphenated query or a minor spelling
+    /// slip still surfaces candidates for the bar's fuzzy ranker.
+    static func fuzzyExpression(for query: String) -> String? {
+        guard query.trimmingCharacters(in: .whitespaces).count >= shortestQuery else { return nil }
+        var seenTokens = Set<String>()
+        var tokens: [String] = []
+        for slice in query.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            let token = String(slice)
+            guard token.count >= shortestQuery, seenTokens.insert(token).inserted else { continue }
+            tokens.append(token)
+        }
+        guard !tokens.isEmpty else { return nil }
+        let rawStems: [String]
+        if tokens.count >= 2 {
+            rawStems = tokens.map { String($0.prefix(3)) }
+        } else {
+            guard tokens[0].count >= 5 else { return nil }
+            rawStems = [String(tokens[0].prefix(4))]
+        }
+        var seenStems = Set<String>()
+        let stems = rawStems.filter { seenStems.insert($0.lowercased()).inserted }
+        let candidate = stems.map { "kMDItemFSName == \"\(escaped($0))*\"cdw" }.joined(separator: " && ")
+        return candidate == prefixExpression(for: query) ? nil : candidate
     }
 
     /// A prefix pass that found at least this many names is answer enough;

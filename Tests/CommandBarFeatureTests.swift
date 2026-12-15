@@ -1005,6 +1005,22 @@ enum CommandBarFeatureTests {
                "the fast pass keeps the shortest-query rule")
         suite.expect(CommandBarFileSearchSupport.merged(["/a", "/b"], ["/b", "/c", "/a"]) == ["/a", "/b", "/c"],
                "the substring pass only adds names the prefix pass missed")
+        suite.expect(CommandBarFileSearchSupport.fuzzyExpression(for: "Quarterly-Principals")
+                == "kMDItemFSName == \"Qua*\"cdw && kMDItemFSName == \"Pri*\"cdw",
+               "hyphenated file queries fall back to word stems on Spotlight")
+        suite.expect(CommandBarFileSearchSupport.fuzzyExpression(for: "Principals")
+                == "kMDItemFSName == \"Prin*\"cdw",
+               "a long single word falls back to a four-letter stem when exact passes miss")
+        suite.expect(CommandBarFileSearchSupport.fuzzyExpression(for: "Qua Pri") == nil
+                && CommandBarFileSearchSupport.fuzzyExpression(for: "cat") == nil,
+               "already-short queries do not duplicate the prefix pass")
+        suite.expect(CommandBarFileSearchSupport.isIgnored(
+                    path: "/x/env/lib/site-packages/pkg.py",
+                    patterns: CommandBarFileSearchSupport.shippedIgnores)
+                && CommandBarFileSearchSupport.isIgnored(
+                    path: "/x/__pycache__/mod.pyc",
+                    patterns: CommandBarFileSearchSupport.shippedIgnores),
+               "python virtual environment internals stay out of home file searches")
         suite.expect(CommandBarFileSearchSupport.mightBePackage("Pages.app")
                 && CommandBarFileSearchSupport.mightBePackage("Photos Library.photoslibrary")
                 && !CommandBarFileSearchSupport.mightBePackage("My Drive")
@@ -2207,6 +2223,23 @@ enum CommandBarFeatureTests {
                 && !CommandBarSearch.isAdjacentTransposition("zne", "zone")
                 && !CommandBarSearch.isAdjacentTransposition("zip", "zen"),
                "short typo tolerance accepts one neighboring swap only")
+        suite.expect(CommandBarSearch.withinTwoEdits("principals", "principles")
+                && !CommandBarSearch.withinTwoEdits("principals", "printable"),
+               "two-edit tolerance rescues long words without opening unrelated ones")
+        let finderFileCandidates = [
+            CommandBarCandidate(index: 0, title: "02_quarterly.py", boost: -40),
+            CommandBarCandidate(index: 1, title: "Chapter 2 - Quarterly Principles.docx", boost: -40),
+            CommandBarCandidate(index: 2, title: "Quarterly-Principles.json", boost: -40),
+            CommandBarCandidate(index: 3, title: "Quarterly-Principles", boost: -40),
+        ]
+        let hyphenTypoRanked = CommandBarSearch.rankedIndexes(
+            candidates: finderFileCandidates, matching: "Quarterly-Principals")
+        suite.expect(hyphenTypoRanked.first == 3 && !hyphenTypoRanked.contains(0),
+               "a hyphenated folder with a two-letter ending typo still leads unrelated files")
+        let spacedRanked = CommandBarSearch.rankedIndexes(
+            candidates: finderFileCandidates, matching: "Quarterly Principles")
+        suite.expect(spacedRanked.first == 3 && !spacedRanked.contains(0),
+               "spaces match hyphenated file names without dropping the exact folder below nested docs")
 
         let barCandidates = [
             CommandBarCandidate(index: 0, title: "Capturar tela"),

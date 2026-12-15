@@ -355,6 +355,39 @@ enum CommandBarSearch {
               tokens: QueryToken.tokens(of: normalizedQuery))
     }
 
+    private static func isSubwordSeparator(_ character: Character) -> Bool {
+        character == "-" || character == "_" || character == "/" || character == "."
+    }
+
+    private static func isASCIISubwordSeparator(_ byte: UInt8) -> Bool {
+        byte == 45 || byte == 95 || byte == 47 || byte == 46
+    }
+
+    private static func isJoinerSeparator(_ byte: UInt8) -> Bool {
+        byte == 45 || byte == 95 || byte == 47
+    }
+
+    private static func spaceSeparated(_ value: String) -> String {
+        guard value.utf8.contains(where: isJoinerSeparator) else { return value }
+        return value.split { $0 == " " || $0 == "-" || $0 == "_" || $0 == "/" }
+            .joined(separator: " ")
+    }
+
+    private static func wordSlices(of haystack: String, ascii: Bool) -> [Substring] {
+        var words = haystack.split(separator: " ")
+        let hasSeparators = ascii
+            ? haystack.utf8.contains(where: isASCIISubwordSeparator)
+            : haystack.contains(where: isSubwordSeparator)
+        guard hasSeparators else { return words }
+        let baseWords = words
+        for word in baseWords where word.contains(where: isSubwordSeparator) {
+            for part in word.split(whereSeparator: isSubwordSeparator) where !part.isEmpty {
+                words.append(part)
+            }
+        }
+        return words
+    }
+
     /// A query token, measured once per keystroke rather than once per row:
     /// the ranking asks every row about the same few letters.
     private struct QueryToken {
@@ -364,17 +397,24 @@ enum CommandBarSearch {
         let isASCII: Bool
         /// Digit tokens are values, never typos.
         let isFuzzy: Bool
+        let subTokens: [QueryToken]
 
-        init(_ text: Substring) {
+        init(_ text: Substring, allowSubTokens: Bool = true) {
             self.text = String(text)
             count = text.count
             utf8 = Array(text.utf8)
             isASCII = utf8.allSatisfy { $0 < 0x80 }
             isFuzzy = !text.allSatisfy(\.isNumber)
+            if allowSubTokens, text.contains(where: isSubwordSeparator) {
+                let parts = text.split(whereSeparator: isSubwordSeparator).filter { !$0.isEmpty }
+                subTokens = parts.count >= 2 ? parts.map { QueryToken($0, allowSubTokens: false) } : []
+            } else {
+                subTokens = []
+            }
         }
 
         static func tokens(of normalizedQuery: String) -> [QueryToken] {
-            normalizedQuery.split(separator: " ").map(QueryToken.init)
+            normalizedQuery.split(separator: " ").map { QueryToken($0) }
         }
     }
 
@@ -386,12 +426,12 @@ enum CommandBarSearch {
         let haystack = normalizedKeywords.isEmpty
             ? normalizedTitle
             : normalizedTitle + " " + normalizedKeywords
-        let words = haystack.split(separator: " ")
         // In ASCII one byte is one character, so the token passes below can
         // compare bytes and skip grapheme breaking. Most rows are ASCII and
         // most of them match nothing, which is exactly the row that runs
         // every pass.
         let haystackIsASCII = haystack.utf8.allSatisfy { $0 < 0x80 }
+        let words = wordSlices(of: haystack, ascii: haystackIsASCII)
 
         var score = 0
         for token in tokens {
@@ -402,14 +442,30 @@ enum CommandBarSearch {
             score += tokenScore
         }
 
+        let hasJoiners = normalizedTitle.utf8.contains(where: isJoinerSeparator)
+            || normalizedQuery.utf8.contains(where: isJoinerSeparator)
+        let spacedTitle = hasJoiners ? spaceSeparated(normalizedTitle) : normalizedTitle
+        let spacedQuery = hasJoiners ? spaceSeparated(normalizedQuery) : normalizedQuery
+
         if normalizedTitle == normalizedQuery {
             score += 1200
+        } else if hasJoiners, !spacedQuery.isEmpty, spacedTitle == spacedQuery {
+            score += 1150
         } else if normalizedTitle.hasPrefix(normalizedQuery) {
             score += 900
+        } else if hasJoiners, !spacedQuery.isEmpty, spacedTitle.hasPrefix(spacedQuery) {
+            score += 850
         } else if normalizedTitle.contains(normalizedQuery) {
             score += 700
+        } else if hasJoiners, !spacedQuery.isEmpty, spacedTitle.contains(spacedQuery) {
+            score += 650
         } else if !normalizedKeywords.isEmpty, normalizedKeywords.contains(normalizedQuery) {
             score += 350
+        } else if spacedQuery.count >= 8,
+                  abs(spacedTitle.count - spacedQuery.count) <= 2,
+                  spacedTitle.first == spacedQuery.first,
+                  withinTwoEdits(spacedQuery, spacedTitle) {
+            score += 250
         }
         return score
     }
@@ -493,7 +549,16 @@ enum CommandBarSearch {
     private static func matchTier(title: String, keywords: String, query: String) -> Int {
         if title == query { return 5 }
         if title.hasPrefix(query) { return 4 }
+        let hasJoiners = title.utf8.contains(where: isJoinerSeparator)
+            || query.utf8.contains(where: isJoinerSeparator)
+        let spacedTitle = hasJoiners ? spaceSeparated(title) : title
+        let spacedQuery = hasJoiners ? spaceSeparated(query) : query
+        if hasJoiners, !spacedQuery.isEmpty {
+            if spacedTitle == spacedQuery { return 5 }
+            if spacedTitle.hasPrefix(spacedQuery) { return 4 }
+        }
         if title.contains(query) { return 3 }
+        if hasJoiners, !spacedQuery.isEmpty, spacedTitle.contains(spacedQuery) { return 3 }
         if !keywords.isEmpty, keywords.contains(query) { return 2 }
         return 1
     }
@@ -512,6 +577,21 @@ enum CommandBarSearch {
         }
         if best == nil, ascii ? asciiContains(haystack, token.utf8) : haystack.contains(token.text) {
             best = 44
+        }
+        if best == nil, !token.subTokens.isEmpty {
+            var total = 0
+            var allMatched = true
+            for sub in token.subTokens {
+                guard let subScore = bestTokenScore(sub, in: words, haystack: haystack,
+                                                    ascii: ascii && sub.isASCII) else {
+                    allMatched = false
+                    break
+                }
+                total += subScore
+            }
+            if allMatched {
+                return max(12, total / token.subTokens.count)
+            }
         }
         // Fuzzy passes only rescue typing mistakes, so they need some length
         // to bite on; two letters matching half the catalog helps no one.
@@ -536,6 +616,20 @@ enum CommandBarSearch {
                 ? abs(word.utf8.count - token.count) <= 1 && oneEditApart(token.utf8, Array(word.utf8))
                 : withinOneEdit(token.text, String(word))
             if matched { return 16 }
+        }
+        guard token.count >= 8 else { return nil }
+        for word in words {
+            let matched: Bool
+            if ascii {
+                matched = abs(word.utf8.count - token.count) <= 2
+                    && word.utf8.first == token.utf8.first
+                    && twoEditsApart(token.utf8, Array(word.utf8))
+            } else {
+                matched = abs(word.count - token.count) <= 2
+                    && word.first == token.text.first
+                    && withinTwoEdits(token.text, String(word))
+            }
+            if matched { return 12 }
         }
         return nil
     }
@@ -681,6 +775,42 @@ enum CommandBarSearch {
             }
         }
         return true
+    }
+
+    /// True when the strings are at most two insertions, deletions,
+    /// substitutions or adjacent swaps apart.
+    static func withinTwoEdits(_ first: String, _ second: String) -> Bool {
+        twoEditsApart(Array(first), Array(second))
+    }
+
+    private static func twoEditsApart<T: Equatable>(_ a: [T], _ b: [T]) -> Bool {
+        let m = a.count, n = b.count
+        if abs(m - n) > 2 { return false }
+        if m == 0 || n == 0 { return max(m, n) <= 2 }
+        let limit = 2, inf = 3
+        var prev2 = [Int](repeating: inf, count: n + 1)
+        var prev1 = (0...n).map { min($0, inf) }
+        var curr = [Int](repeating: inf, count: n + 1)
+        for i in 1...m {
+            for j in 0...n { curr[j] = inf }
+            if i <= limit { curr[0] = i }
+            let lo = max(1, i - limit), hi = min(n, i + limit)
+            var rowMin = curr[0]
+            for j in lo...hi {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                var best = min(prev1[j] + 1, curr[j - 1] + 1, prev1[j - 1] + cost)
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] {
+                    best = min(best, prev2[j - 2] + 1)
+                }
+                let clamped = min(best, inf)
+                curr[j] = clamped
+                if clamped < rowMin { rowMin = clamped }
+            }
+            if rowMin > limit { return false }
+            swap(&prev2, &prev1)
+            swap(&prev1, &curr)
+        }
+        return prev1[n] <= limit
     }
 }
 

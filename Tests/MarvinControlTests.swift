@@ -280,5 +280,30 @@ enum MarvinControlTests {
         suite.expect(features.count == AppFeature.allCases.count, "the profile names every feature")
         suite.expect(AppFeature.allCases.allSatisfy { (features[$0.rawValue] as? Bool) == Defaults.marvinProfileOn.contains($0) },
                      "the profile turns on exactly the allow-list")
+
+        let scopeDomain = "com.vorssaint.tests.marvin-file-scopes." + UUID().uuidString
+        let scopeDefaults = UserDefaults(suiteName: scopeDomain)!
+        defer { scopeDefaults.removePersistentDomain(forName: scopeDomain) }
+        scopeDefaults.set(false, forKey: DefaultsKey.hasOnboarded)
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
+        suite.expect(scopeDefaults.object(forKey: DefaultsKey.commandBarFileScopes) == nil,
+                     "file scopes wait until onboarding is done")
+        scopeDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
+        suite.expect(scopeDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "~",
+                     "an onboarded Marvin seeds the home folder once for file search")
+        scopeDefaults.set("", forKey: DefaultsKey.commandBarFileScopes)
+        Defaults.seedMarvinFileScopesOnce(in: scopeDefaults)
+        suite.expect(scopeDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "",
+                     "clearing file scopes afterwards sticks")
+
+        let presetDomain = "com.vorssaint.tests.marvin-file-scopes-preset." + UUID().uuidString
+        let presetDefaults = UserDefaults(suiteName: presetDomain)!
+        defer { presetDefaults.removePersistentDomain(forName: presetDomain) }
+        presetDefaults.set(true, forKey: DefaultsKey.hasOnboarded)
+        presetDefaults.set("", forKey: DefaultsKey.commandBarFileScopes)
+        Defaults.seedMarvinFileScopesOnce(in: presetDefaults)
+        suite.expect(presetDefaults.string(forKey: DefaultsKey.commandBarFileScopes) == "",
+                     "a saved empty file scope list is never overwritten")
     }
 }
